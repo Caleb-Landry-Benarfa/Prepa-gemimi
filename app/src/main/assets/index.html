@@ -1,0 +1,3576 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>PrépaMP — Organisation & Performance CPGE MP (2026-2027)</title>
+  <meta name="description" content="Application web progressive 100% hors-ligne pour étudiant en CPGE MP (2026-2027) : planning Semaine A/B, colles, DS, notes S1/S2, concours blancs, énergie et mode Lock-in." />
+  <meta name="theme-color" content="#0B0D11" id="meta-theme-color" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PrépaMP" />
+  <link rel="manifest" id="pwa-manifest-link" />
+
+  <style>
+    /* =========================================================================
+       1. VARIABLES DE THÈME & DESIGN TOKENS (INSPIRATION LINEAR / NOTION)
+       ========================================================================= */
+    :root {
+      --bg-main: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F1F5F9;
+      --bg-hover: #E2E8F0;
+      --border-color: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+
+      --accent: #6366F1;
+      --accent-rgb: 99, 102, 241;
+
+      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    html.dark {
+      --bg-main: #0B0D11;
+      --bg-card: #13161C;
+      --bg-subtle: #191D26;
+      --bg-hover: #212632;
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.15);
+      --text-primary: #F1F5F9;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+      --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    /* =========================================================================
+       2. RESET & BASE TYPOGRAPHIQUE
+       ========================================================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    .font-mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .truncate {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* =========================================================================
+       3. ARCHITECTURE RESPONSIVE (SIDEBAR DESKTOP + HEADER & BOTTOM BAR MOBILE)
+       ========================================================================= */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    .sidebar {
+      display: none;
+    }
+
+    .mobile-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background-color: var(--bg-card);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .main-wrapper {
+      flex: 1;
+      width: 100%;
+      padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .container-max {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 20px 16px;
+    }
+
+    .mobile-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background-color: var(--bg-card);
+      border-top: 1px solid var(--border-color);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      height: calc(64px + env(safe-area-inset-bottom, 0px));
+    }
+
+    @media (min-width: 768px) {
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        width: 256px;
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 30;
+        background-color: var(--bg-card);
+        border-right: 1px solid var(--border-color);
+        user-select: none;
+      }
+      .mobile-header,
+      .mobile-nav {
+        display: none !important;
+      }
+      .main-wrapper {
+        padding-left: 256px;
+        padding-bottom: 40px;
+      }
+      .container-max {
+        padding: 28px 28px;
+      }
+    }
+
+    /* =========================================================================
+       4. COMPOSANTS DE SURFACE, CARTES, BOUTONS & FORMULAIRES
+       ========================================================================= */
+    .surface-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .surface-subtle {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+    }
+
+    .text-main { color: var(--text-primary); }
+    .text-sec { color: var(--text-secondary); }
+    .text-mut { color: var(--text-muted); }
+
+    .accent-bg {
+      background-color: var(--accent) !important;
+      color: #ffffff !important;
+    }
+
+    .accent-bg-soft {
+      background-color: rgba(var(--accent-rgb), 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(var(--accent-rgb), 0.28);
+    }
+
+    .accent-text {
+      color: var(--accent);
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+      border-radius: 12px;
+      padding: 10px 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 4px 16px rgba(var(--accent-rgb), 0.34);
+    }
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-subtle);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      font-weight: 600;
+      border-radius: 12px;
+      padding: 8px 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.15s ease;
+    }
+    .btn-secondary:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .input-field {
+      width: 100%;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: var(--text-primary);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input-field:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.25);
+    }
+
+    select.input-field option {
+      background-color: #13161C;
+      color: #F1F5F9;
+    }
+
+    /* Navigation Sidebar & Mobile */
+    .nav-btn-desktop {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: background-color 0.15s ease, color 0.15s ease;
+      text-align: left;
+    }
+    .nav-btn-desktop:hover {
+      background-color: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+    .nav-btn-desktop.active {
+      background-color: rgba(var(--accent-rgb), 0.15);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .nav-btn-mobile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+    .nav-btn-mobile.active {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* =========================================================================
+       5. GRILLES RESPONSIVES & UTILITAIRES DE MISE EN PAGE
+       ========================================================================= */
+    .stack-6 > * + * { margin-top: 24px; }
+    .stack-4 > * + * { margin-top: 16px; }
+    .stack-3 > * + * { margin-top: 12px; }
+    .stack-2 > * + * { margin-top: 8px; }
+
+    .flex-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .flex-wrap-gap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .grid-kpi {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    @media (min-width: 1024px) {
+      .grid-kpi {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+      }
+    }
+
+    .grid-dashboard {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    @media (min-width: 1024px) {
+      .grid-dashboard {
+        grid-template-columns: 7fr 5fr;
+        gap: 20px;
+      }
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 640px) {
+      .grid-2 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 768px) {
+      .grid-3 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    @media (min-width: 1024px) {
+      .grid-3 {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .grid-cb-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    @media (min-width: 1024px) {
+      .grid-cb-layout {
+        grid-template-columns: 5fr 7fr;
+      }
+    }
+
+    .grid-energy-top {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 1024px) {
+      .grid-energy-top {
+        grid-template-columns: 7fr 5fr;
+      }
+    }
+
+    /* Badges et Barres de progression */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 8px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background-color: rgba(148, 163, 184, 0.18);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .segmented-control {
+      display: inline-flex;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+    }
+    .segmented-btn {
+      padding: 6px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: all 0.15s ease;
+    }
+    .segmented-btn.active {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    /* Tableaux */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    .data-table th {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .data-table td {
+      padding: 11px 8px;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    /* =========================================================================
+       6. MODE LOCK-IN PLEIN ÉCRAN & MODALE & TOASTS
+       ========================================================================= */
+    .lockin-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background-color: #07090D;
+      color: #F1F5F9;
+      display: none;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+    .lockin-overlay.open {
+      display: flex;
+    }
+
+    .lockin-halo {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      opacity: 0.28;
+      background: radial-gradient(circle at 50% 22%, rgba(var(--accent-rgb), 0.38), transparent 62%);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background-color: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      animation: fadeSlideUp 0.2s ease;
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 80px;
+      right: 16px;
+      left: 16px;
+      z-index: 70;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    @media (min-width: 768px) {
+      .toast-container {
+        bottom: 24px;
+        left: auto;
+        width: 360px;
+      }
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-view {
+      animation: fadeSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .pulse-dot {
+      animation: pulseDot 1.6s infinite ease-in-out;
+    }
+
+    /* Scrollbar discrète */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- ==================== SIDEBAR DESKTOP / TABLETTE ==================== -->
+    <aside class="sidebar" aria-label="Menu latéral">
+      <div style="padding: 18px 20px; border-bottom: 1px solid var(--border-color);" class="flex-between">
+        <div style="display: flex; align-items: center; gap: 11px;">
+          <div class="accent-bg font-mono" style="width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px;">
+            MP
+          </div>
+          <div>
+            <div style="font-weight: 700; font-size: 15px; line-height: 1.1;">PrépaMP</div>
+            <div style="display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 11px;" class="text-mut">
+              <span style="width: 6px; height: 6px; border-radius: 99px; background: #10B981; display: inline-block;"></span>
+              <span>2026-2027 • Hors-ligne</span>
+            </div>
+          </div>
+        </div>
+        <button id="sidebar-week-badge" onclick="toggleActiveWeek()" class="accent-bg-soft font-mono" style="font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 7px;" title="Basculer Semaine A / Semaine B">
+          Sem. A
+        </button>
+      </div>
+
+      <!-- Bouton Mode Lock-in -->
+      <div style="padding: 14px 16px;">
+        <button onclick="openLockIn()" class="btn-primary" style="width: 100%; justify-content: space-between; padding: 11px 14px; font-size: 13.5px;">
+          <span style="display: flex; align-items: center; gap: 9px;">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+            <span>Mode Lock-in</span>
+          </span>
+          <kbd class="font-mono" style="font-size: 10px; padding: 2px 6px; border-radius: 5px; background: rgba(0,0,0,0.22);">L</kbd>
+        </button>
+      </div>
+
+      <!-- Liens de navigation -->
+      <nav style="flex: 1; padding: 4px 12px; overflow-y: auto;" class="stack-2" aria-label="Navigation principale">
+        <button onclick="switchTab('dashboard')" data-nav="dashboard" class="nav-btn-desktop">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Tableau de bord</span>
+        </button>
+        <button onclick="switchTab('planning')" data-nav="planning" class="nav-btn-desktop">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          <span>Planning & Colles</span>
+        </button>
+        <button onclick="switchTab('notes')" data-nav="notes" class="nav-btn-desktop">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <span>Notes & Concours</span>
+        </button>
+        <button onclick="switchTab('nutrition')" data-nav="nutrition" class="nav-btn-desktop">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          <span>Énergie & Vitamines</span>
+        </button>
+        <button onclick="switchTab('settings')" data-nav="settings" class="nav-btn-desktop">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Paramètres</span>
+        </button>
+      </nav>
+
+      <!-- Pied de barre latérale -->
+      <div style="padding: 14px 16px; border-top: 1px solid var(--border-color);" class="stack-3">
+        <div class="surface-subtle flex-between" style="padding: 7px 10px;">
+          <span style="font-size: 12px; font-weight: 500;" class="text-sec">Thème</span>
+          <button onclick="toggleTheme()" class="surface-card" style="padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px;">
+            <span id="theme-icon-desktop">🌙</span>
+            <span id="theme-label-desktop">Sombre</span>
+          </button>
+        </div>
+        <div>
+          <div id="sidebar-student-name" style="font-size: 12.5px; font-weight: 600;" class="truncate">Camille Laurent</div>
+          <div id="sidebar-class-name" style="font-size: 11px;" class="text-mut truncate">MP*1 (2026-2027) — Lycée Poincaré</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== CONTENEUR PRINCIPAL ==================== -->
+    <div class="main-wrapper">
+      <!-- Header Mobile -->
+      <header class="mobile-header">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div class="accent-bg font-mono" style="width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px;">
+            MP
+          </div>
+          <div>
+            <div style="font-weight: 700; font-size: 14px; line-height: 1.1;">PrépaMP</div>
+            <button onclick="toggleActiveWeek()" id="mobile-week-badge" class="font-mono accent-text" style="font-size: 11px; font-weight: 700; padding: 0;">
+              Semaine A ⇄
+            </button>
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <button onclick="toggleTheme()" aria-label="Changer de thème" class="surface-subtle" style="padding: 7px 10px; font-size: 14px;">
+            <span id="theme-icon-mobile">🌙</span>
+          </button>
+          <button onclick="openLockIn()" class="btn-primary" style="padding: 8px 12px; font-size: 12px;">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+            <span>Lock-in</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Vue dynamique -->
+      <main id="app-container" class="container-max"></main>
+    </div>
+
+    <!-- ==================== NAVIGATION INFÉRIEURE MOBILE ==================== -->
+    <nav class="mobile-nav" aria-label="Navigation mobile">
+      <button onclick="switchTab('dashboard')" data-nav="dashboard" class="nav-btn-mobile">
+        <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>Accueil</span>
+      </button>
+      <button onclick="switchTab('planning')" data-nav="planning" class="nav-btn-mobile">
+        <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        <span>Planning</span>
+      </button>
+      <button onclick="switchTab('notes')" data-nav="notes" class="nav-btn-mobile">
+        <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        <span>Notes</span>
+      </button>
+      <button onclick="switchTab('nutrition')" data-nav="nutrition" class="nav-btn-mobile">
+        <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <span>Énergie</span>
+      </button>
+      <button onclick="switchTab('settings')" data-nav="settings" class="nav-btn-mobile">
+        <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Réglages</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== MODE LOCK-IN PLEIN ÉCRAN ==================== -->
+  <div id="lockin-overlay" class="lockin-overlay" role="dialog" aria-modal="true" aria-label="Mode Lock-in">
+    <div class="lockin-halo"></div>
+
+    <!-- Barre supérieure -->
+    <div style="position: relative; z-index: 2; max-width: 860px; width: 100%; margin: 0 auto; padding: 16px 20px; border-bottom: 1px solid rgba(255,255,255,0.1);" class="flex-between">
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <span class="pulse-dot" style="width: 9px; height: 9px; border-radius: 99px; background-color: var(--accent); display: inline-block;"></span>
+        <span class="font-mono" style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #CBD5E1; font-weight: 700;">
+          Mode Lock-in • Concentration Absolue
+        </span>
+      </div>
+      <button onclick="closeLockIn()" style="padding: 7px 13px; border-radius: 9px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); font-size: 12px; font-weight: 600; color: #E2E8F0;">
+        Quitter (Échap)
+      </button>
+    </div>
+
+    <!-- Corps Lock-in -->
+    <div style="position: relative; z-index: 2; flex: 1; max-width: 720px; width: 100%; margin: 0 auto; padding: 24px 16px 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px;">
+
+      <!-- Sélecteur Pomodoro / Chronomètre libre -->
+      <div style="display: inline-flex; background: rgba(255,255,255,0.05); padding: 5px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.1); gap: 4px;">
+        <button id="lockin-mode-pomodoro" onclick="setLockInMode('pomodoro')" style="padding: 8px 16px; border-radius: 10px; font-size: 12.5px; font-weight: 600;">
+          Pomodoro (50/10)
+        </button>
+        <button id="lockin-mode-stopwatch" onclick="setLockInMode('stopwatch')" style="padding: 8px 16px; border-radius: 10px; font-size: 12.5px; font-weight: 600;">
+          Chronomètre libre
+        </button>
+      </div>
+
+      <!-- Configuration durées Pomodoro -->
+      <div id="lockin-pomodoro-config" class="flex-wrap-gap" style="justify-content: center; font-size: 12px; color: #94A3B8;">
+        <label style="display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.04); padding: 6px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1);">
+          <span>Travail (min)</span>
+          <input type="number" id="lockin-work-min" min="5" max="180" value="50" onchange="updatePomodoroConfig()" class="font-mono" style="width: 46px; background: transparent; border: none; color: #fff; font-weight: 700; text-align: center;" />
+        </label>
+        <label style="display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.04); padding: 6px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1);">
+          <span>Pause (min)</span>
+          <input type="number" id="lockin-break-min" min="1" max="60" value="10" onchange="updatePomodoroConfig()" class="font-mono" style="width: 42px; background: transparent; border: none; color: #fff; font-weight: 700; text-align: center;" />
+        </label>
+        <div style="display: flex; gap: 6px;">
+          <button onclick="applyPomodoroPreset(25,5)" class="font-mono" style="padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,0.06); color: #CBD5E1; font-size: 11px;">25/5</button>
+          <button onclick="applyPomodoroPreset(50,10)" class="font-mono" style="padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,0.06); color: #CBD5E1; font-size: 11px;">50/10</button>
+          <button onclick="applyPomodoroPreset(90,15)" class="font-mono" style="padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,0.06); color: #CBD5E1; font-size: 11px;">90/15</button>
+        </div>
+      </div>
+
+      <!-- Cercle Minuteur SVG -->
+      <div style="position: relative; width: 248px; height: 248px; display: flex; align-items: center; justify-content: center;">
+        <svg width="248" height="248" viewBox="0 0 220 220" style="transform: rotate(-90deg);">
+          <circle cx="110" cy="110" r="98" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="8" />
+          <circle id="lockin-ring" cx="110" cy="110" r="98" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="615.75" stroke-dashoffset="0" style="transition: stroke-dashoffset 0.5s linear;" />
+        </svg>
+        <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
+          <span id="lockin-phase-label" class="font-mono" style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: #94A3B8; margin-bottom: 4px;">Session Focus</span>
+          <div id="lockin-timer-display" class="font-mono" style="font-size: 50px; font-weight: 700; letter-spacing: -0.02em; color: #FFFFFF; line-height: 1;">50:00</div>
+          <div id="lockin-logged-hint" class="font-mono" style="font-size: 11px; color: #94A3B8; margin-top: 8px;">Temps focus cumulé : 0 min</div>
+        </div>
+      </div>
+
+      <!-- Contrôles Minuteur -->
+      <div class="flex-wrap-gap" style="justify-content: center;">
+        <button id="lockin-start-btn" onclick="toggleLockInTimer()" class="btn-primary" style="padding: 12px 24px; font-size: 14px;">
+          <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <span>Démarrer</span>
+        </button>
+        <button onclick="resetLockInTimer()" style="padding: 12px 16px; border-radius: 12px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); font-size: 13px; font-weight: 600; color: #E2E8F0;">
+          Réinitialiser
+        </button>
+        <button onclick="finishAndSaveLockIn()" style="padding: 12px 18px; border-radius: 12px; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.35); font-size: 13px; font-weight: 600; color: #6EE7B7;">
+          ✓ Terminer & Enregistrer
+        </button>
+      </div>
+
+      <!-- Objectif Unique & Matière -->
+      <div style="width: 100%; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 18px;" class="stack-3">
+        <div class="flex-between" style="flex-wrap: wrap;">
+          <label for="lockin-goal-input" style="font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #94A3B8;">
+            Objectif unique de la séance
+          </label>
+          <select id="lockin-subject-select" onchange="saveLockInDraft()" style="background: #13161C; border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; padding: 6px 12px; font-size: 12px; font-weight: 600; color: #F1F5F9;">
+          </select>
+        </div>
+        <input id="lockin-goal-input" type="text" oninput="saveLockInDraft()" placeholder="Ex : Annales algèbre linéaire — Centrale MP" style="width: 100%; background: rgba(0,0,0,0.32); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 12px 14px; font-size: 14px; font-weight: 500; color: #FFFFFF;" />
+      </div>
+
+      <!-- Checklist Micro-tâches -->
+      <div style="width: 100%; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 18px;" class="stack-3">
+        <div class="flex-between">
+          <span style="font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #94A3B8;">Checklist de micro-tâches</span>
+          <span id="lockin-tasks-progress" class="font-mono" style="font-size: 12px; color: #94A3B8;">0/0</span>
+        </div>
+        <div style="width: 100%; height: 6px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden;">
+          <div id="lockin-tasks-bar" style="height: 100%; width: 0%; background-color: var(--accent); transition: width 0.3s ease;"></div>
+        </div>
+        <form onsubmit="addLockInTask(event)" style="display: flex; gap: 8px;">
+          <input id="lockin-new-task" type="text" placeholder="Ajouter une étape précise (ex : Question 4b, Lemme de Cauchy)..." style="flex: 1; background: rgba(0,0,0,0.32); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 10px 14px; font-size: 13px; color: #FFFFFF;" />
+          <button type="submit" style="padding: 10px 16px; border-radius: 12px; background: rgba(255,255,255,0.12); font-size: 13px; font-weight: 600; color: #FFFFFF;">
+            Ajouter
+          </button>
+        </form>
+        <ul id="lockin-tasks-list" style="list-style: none; padding: 0; margin: 0; max-height: 210px; overflow-y: auto;" class="stack-2"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODALE GÉNÉRIQUE ==================== -->
+  <div id="modal-backdrop" class="modal-backdrop" onclick="closeModalOnBackdrop(event)">
+    <div id="modal-content" class="surface-card modal-box"></div>
+  </div>
+
+  <!-- ==================== NOTIFICATIONS TOAST ==================== -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- ==================== LOGIQUE JAVASCRIPT COMPLÈTE ==================== -->
+  <script>
+    // =========================================================================
+    // 1. CONFIGURATION PWA AUTONOME (MANIFEST + SERVICE WORKER HORS-LIGNE)
+    // =========================================================================
+    (function setupPWA() {
+      try {
+        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0B0D11"/><rect x="32" y="32" width="448" height="448" rx="92" fill="#6366F1" fill-opacity="0.2" stroke="#6366F1" stroke-width="16"/><text x="256" y="298" text-anchor="middle" fill="#F8FAFC" font-family="monospace" font-weight="bold" font-size="180">MP</text></svg>`;
+        const iconUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
+
+        const manifest = {
+          name: 'PrépaMP — Organisation & Performance CPGE MP (2026-2027)',
+          short_name: 'PrépaMP',
+          description: 'Application tout-en-un 100% hors-ligne pour étudiant en CPGE MP : planning A/B, colles, DS, notes S1/S2, concours blancs, énergie et mode Lock-in.',
+          start_url: './',
+          display: 'standalone',
+          background_color: '#0B0D11',
+          theme_color: '#0B0D11',
+          icons: [
+            { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+            { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+          ]
+        };
+        const manifestDataUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+        const link = document.getElementById('pwa-manifest-link');
+        if (link) link.setAttribute('href', manifestDataUrl);
+
+        // Enregistrement Service Worker hors-ligne si contexte HTTPS/localhost
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+          const swCode = `
+            const CACHE_NAME = 'prepamp-offline-v1';
+            self.addEventListener('install', (e) => {
+              self.skipWaiting();
+              e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(['./'])));
+            });
+            self.addEventListener('activate', (e) => {
+              e.waitUntil(self.clients.claim());
+            });
+            self.addEventListener('fetch', (e) => {
+              e.respondWith(
+                caches.match(e.request).then((cached) => cached || fetch(e.request).then((resp) => {
+                  const copy = resp.clone();
+                  caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
+                  return resp;
+                }).catch(() => cached))
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+        }
+      } catch (e) {
+        // Ignoré silencieusement en environnement file:// ou WebView
+      }
+    })();
+
+    // =========================================================================
+    // 2. STOCKAGE LOCAL & JEU DE DONNÉES RÉALISTE CPGE MP (2026-2027)
+    // =========================================================================
+    const STORAGE_KEY = 'prepamp_cpge_2026_2027_v1';
+
+    function offsetDateISO(daysOffset, timeStr = '08:00') {
+      const d = new Date();
+      d.setDate(d.getDate() + daysOffset);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}T${timeStr}`;
+    }
+
+    function offsetDateOnly(daysOffset) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysOffset);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function createDefaultData() {
+      return {
+        version: 1,
+        academicYear: '2026-2027',
+        settings: {
+          theme: 'dark',
+          accent: '#6366F1',
+          activeWeek: 'A',
+          studentName: 'Camille Laurent',
+          className: 'MP*1 (2026-2027) — Lycée Henri-Poincaré',
+          widgets: {
+            countdown: true,
+            nextColle: true,
+            todaySchedule: true,
+            hydrationVitamins: true,
+            lockinWeekly: true
+          }
+        },
+        subjects: [
+          { id: 'maths', name: 'Mathématiques', short: 'Maths', coeff: 12, color: '#6366F1' },
+          { id: 'physique', name: 'Physique-Chimie', short: 'Physique', coeff: 9, color: '#0EA5E9' },
+          { id: 'info', name: 'Informatique', short: 'Info', coeff: 5, color: '#10B981' },
+          { id: 'francais', name: 'Français-Philosophie', short: 'Français', coeff: 4, color: '#F59E0B' },
+          { id: 'anglais', name: 'Anglais', short: 'Anglais', coeff: 3, color: '#EC4899' }
+        ],
+        schedule: {
+          A: [
+            { id: 'sa1', day: 0, start: '08:00', end: '10:00', subjectId: 'maths', type: 'Cours', title: 'Réduction des endomorphismes', room: 'Salle A102' },
+            { id: 'sa2', day: 0, start: '10:15', end: '12:15', subjectId: 'physique', type: 'Cours', title: 'Mécanique du solide & référentiels non galiléens', room: 'Amphi Curie' },
+            { id: 'sa3', day: 0, start: '14:00', end: '16:00', subjectId: 'info', type: 'TD/TP', title: 'Programmation dynamique (OCaml)', room: 'Labo Info 2' },
+            { id: 'sa4', day: 0, start: '17:00', end: '18:00', subjectId: 'maths', type: 'Colle', title: 'Colle Mathématiques — M. Delacroix', room: 'Box B04' },
+
+            { id: 'sa5', day: 1, start: '08:00', end: '11:00', subjectId: 'maths', type: 'TD/TP', title: 'TD Intégrales généralisées & Fonction Gamma', room: 'Salle A102' },
+            { id: 'sa6', day: 1, start: '11:00', end: '12:00', subjectId: 'anglais', type: 'Cours', title: 'Synthèse de presse scientifique', room: 'Salle C201' },
+            { id: 'sa7', day: 1, start: '14:00', end: '16:00', subjectId: 'francais', type: 'Cours', title: 'Thème 2026-2027 : La nature (Lucrèce, Verne, Haushofer)', room: 'Salle A102' },
+            { id: 'sa8', day: 1, start: '18:00', end: '19:30', subjectId: 'physique', type: 'Perso', title: 'Fiches Transferts thermiques', room: 'Internat / Bureau' },
+
+            { id: 'sa9', day: 2, start: '08:00', end: '10:00', subjectId: 'physique', type: 'TD/TP', title: 'TP Filtrage linéaire & Diagrammes de Bode', room: 'Labo Phys. 3' },
+            { id: 'sa10', day: 2, start: '10:15', end: '12:15', subjectId: 'maths', type: 'Cours', title: 'Espaces préhilbertiens réels & Projection orthogonale', room: 'Salle A102' },
+            { id: 'sa11', day: 2, start: '13:00', end: '14:00', subjectId: 'physique', type: 'Colle', title: 'Colle Physique — Mme Lefèvre', room: 'Box B07' },
+            { id: 'sa12', day: 2, start: '14:30', end: '16:30', subjectId: 'info', type: 'Perso', title: 'TIPE 2027 : Simulation & Modélisation numérique', room: 'CDI' },
+
+            { id: 'sa13', day: 3, start: '08:00', end: '10:00', subjectId: 'maths', type: 'Cours', title: 'Endomorphismes orthogonaux et symétriques', room: 'Salle A102' },
+            { id: 'sa14', day: 3, start: '10:15', end: '12:15', subjectId: 'physique', type: 'Cours', title: 'Transferts thermiques : conduction & loi de Fourier', room: 'Amphi Curie' },
+            { id: 'sa15', day: 3, start: '14:00', end: '16:00', subjectId: 'physique', type: 'TD/TP', title: 'TD Énergétique & Solides en rotation', room: 'Salle A102' },
+            { id: 'sa16', day: 3, start: '17:00', end: '18:00', subjectId: 'anglais', type: 'Colle', title: 'Colle Anglais — Mrs. Gallagher', room: 'Salle C105' },
+
+            { id: 'sa17', day: 4, start: '08:00', end: '10:00', subjectId: 'info', type: 'Cours', title: 'Automates finis déterministes & Langages réguliers', room: 'Salle A102' },
+            { id: 'sa18', day: 4, start: '10:15', end: '12:15', subjectId: 'maths', type: 'TD/TP', title: 'TD Réduction & Polynômes annulateurs', room: 'Salle A102' },
+            { id: 'sa19', day: 4, start: '14:00', end: '16:30', subjectId: 'maths', type: 'Perso', title: 'Annales X-ENS Algèbre (Lock-in)', room: 'Bibliothèque' },
+
+            { id: 'sa20', day: 5, start: '08:00', end: '12:00', subjectId: 'maths', type: 'DS', title: 'Devoir Surveillé Mathématiques n°4 (4h)', room: 'Salle Examens' }
+          ],
+          B: [
+            { id: 'sb1', day: 0, start: '08:00', end: '10:00', subjectId: 'maths', type: 'Cours', title: 'Séries entières & rayon de convergence', room: 'Salle A102' },
+            { id: 'sb2', day: 0, start: '10:15', end: '12:15', subjectId: 'physique', type: 'Cours', title: 'Électromagnétisme : équations de Maxwell', room: 'Amphi Curie' },
+            { id: 'sb3', day: 0, start: '14:00', end: '16:00', subjectId: 'physique', type: 'TD/TP', title: 'TP Interférométrie de Michelson', room: 'Labo Optique' },
+            { id: 'sb4', day: 0, start: '17:00', end: '18:00', subjectId: 'maths', type: 'Colle', title: 'Colle Mathématiques — M. Delacroix', room: 'Box B04' },
+
+            { id: 'sb5', day: 1, start: '08:00', end: '11:00', subjectId: 'maths', type: 'TD/TP', title: 'TD Espaces euclidiens', room: 'Salle A102' },
+            { id: 'sb6', day: 1, start: '11:00', end: '12:00', subjectId: 'anglais', type: 'Cours', title: 'Débat : IA & Souveraineté énergétique', room: 'Salle C201' },
+            { id: 'sb7', day: 1, start: '14:00', end: '16:00', subjectId: 'francais', type: 'Cours', title: 'Jules Verne : Vingt mille lieues sous les mers', room: 'Salle A102' },
+
+            { id: 'sb8', day: 2, start: '08:00', end: '10:00', subjectId: 'info', type: 'TD/TP', title: 'TP Graphes & Plus courts chemins (Dijkstra)', room: 'Labo Info 2' },
+            { id: 'sb9', day: 2, start: '10:15', end: '12:15', subjectId: 'maths', type: 'Cours', title: 'Fonctions vectorielles & arcs paramétrés', room: 'Salle A102' },
+            { id: 'sb10', day: 2, start: '13:00', end: '14:00', subjectId: 'physique', type: 'Colle', title: 'Colle Physique — Mme Lefèvre', room: 'Box B07' },
+
+            { id: 'sb11', day: 3, start: '08:00', end: '10:00', subjectId: 'maths', type: 'Cours', title: 'Équations différentielles linéaires', room: 'Salle A102' },
+            { id: 'sb12', day: 3, start: '10:15', end: '12:15', subjectId: 'physique', type: 'Cours', title: 'Induction électromagnétique', room: 'Amphi Curie' },
+            { id: 'sb13', day: 3, start: '14:00', end: '16:00', subjectId: 'francais', type: 'Colle', title: 'Colle Français-Philo — M. Renaud', room: 'Salle C102' },
+
+            { id: 'sb14', day: 4, start: '08:00', end: '10:00', subjectId: 'info', type: 'Cours', title: 'Décidabilité & Complexité algorithmique', room: 'Salle A102' },
+            { id: 'sb15', day: 4, start: '10:15', end: '12:15', subjectId: 'maths', type: 'TD/TP', title: 'TD Séries entières', room: 'Salle A102' },
+            { id: 'sb16', day: 4, start: '14:30', end: '17:00', subjectId: 'physique', type: 'Perso', title: 'Sujet Mines-Ponts Physique (Lock-in)', room: 'Bibliothèque' },
+
+            { id: 'sb17', day: 5, start: '08:00', end: '12:00', subjectId: 'physique', type: 'DS', title: 'Devoir Surveillé Physique n°4 (4h)', room: 'Salle Examens' }
+          ]
+        },
+        reminders: [
+          { id: 'rem1', time: '17:00', title: 'Colle Maths (Box B04) — Apporter fiche polynômes minimaux', active: true },
+          { id: 'rem2', time: '20:30', title: 'Relire le programme de colle Physique avant demain', active: true }
+        ],
+        colles: [
+          {
+            id: 'c1',
+            subjectId: 'maths',
+            slot: 'Lundi • 17h00 – 18h00',
+            room: 'Box B04',
+            examiner: 'M. Delacroix (Agrégé Maths)',
+            syllabus: 'Réduction des endomorphismes, polynômes annulateurs, trigonalisation, sous-espaces stables.',
+            grade: 16,
+            status: 'Notée',
+            toReview: 'Vérifier systématiquement la liberté des sous-espaces propres et accélérer le calcul du polynôme caractéristique en dimension 4.'
+          },
+          {
+            id: 'c2',
+            subjectId: 'physique',
+            slot: 'Mercredi • 13h00 – 14h00',
+            room: 'Box B07',
+            examiner: 'Mme Lefèvre (ENS Lyon)',
+            syllabus: 'Mécanique du solide en rotation autour d’un axe fixe, moment cinétique, théorème de Koenig.',
+            grade: 14.5,
+            status: 'Notée',
+            toReview: 'Ne pas oublier les termes d’inertie centrifuge hors axes principaux et soigner le bilan des actions de liaison.'
+          },
+          {
+            id: 'c3',
+            subjectId: 'anglais',
+            slot: 'Jeudi • 17h00 – 18h00',
+            room: 'Salle C105',
+            examiner: 'Mrs. Gallagher',
+            syllabus: 'Article The Economist : Nuclear fusion & grid resilience + commentaire structuré.',
+            grade: null,
+            status: 'À venir',
+            toReview: 'Préparer 5 connecteurs logiques nuancés et le vocabulaire technique de la transition énergétique.'
+          }
+        ],
+        dsList: [
+          {
+            id: 'ds1',
+            subjectId: 'maths',
+            title: 'DS n°4 — Algèbre linéaire avancée & Intégrales généralisées',
+            date: offsetDateISO(6, '08:00'),
+            duration: '4h00',
+            chapters: 'Réduction des endomorphismes, Intégrales généralisées, Fonctions Gamma et Zêta',
+            status: 'Annales en cours',
+            isConcoursBlanc: false
+          },
+          {
+            id: 'ds2',
+            subjectId: 'physique',
+            title: 'DS n°4 — Thermodynamique industrielle & Filtrage',
+            date: offsetDateISO(13, '08:00'),
+            duration: '4h00',
+            chapters: 'Transferts thermiques (conduction/rayonnement), Filtrage linéaire et traitement du signal',
+            status: 'Fiches prêtes',
+            isConcoursBlanc: false
+          },
+          {
+            id: 'ds3',
+            subjectId: 'maths',
+            title: 'Concours Blanc n°2 — Épreuves types Centrale / Mines-Ponts (2026-2027)',
+            date: offsetDateISO(20, '08:00'),
+            duration: 'Semaine complète',
+            chapters: 'Tout le programme S1 + début S2 (Maths, Physique-Chimie, Info, Français-Philo, Anglais)',
+            status: 'Fiches prêtes',
+            isConcoursBlanc: true
+          },
+          {
+            id: 'ds4',
+            subjectId: 'francais',
+            title: 'DS n°3 — Dissertation Français-Philosophie (La nature)',
+            date: offsetDateISO(27, '08:00'),
+            duration: '4h00',
+            chapters: 'Lucrèce (De la nature), Jules Verne (Vingt mille lieues sous les mers), Marlen Haushofer (Le Mur invisible)',
+            status: 'Non commencé',
+            isConcoursBlanc: false
+          }
+        ],
+        grades: [
+          // Semestre 1 (Septembre - Novembre 2026)
+          { id: 'g1', semester: 'S1', subjectId: 'maths', type: 'DS', title: 'DS1 Topologie & Séries numériques', score: 13.5, max: 20, weight: 2, date: '2026-09-19' },
+          { id: 'g2', semester: 'S1', subjectId: 'maths', type: 'Colle', title: 'Colle Espaces vectoriels normés', score: 15.0, max: 20, weight: 1, date: '2026-09-28' },
+          { id: 'g3', semester: 'S1', subjectId: 'maths', type: 'DS', title: 'DS2 Algèbre bilinéaire & Euclidien', score: 14.8, max: 20, weight: 2, date: '2026-10-10' },
+          { id: 'g4', semester: 'S1', subjectId: 'physique', type: 'DS', title: 'DS1 Optique ondulatoire', score: 12.5, max: 20, weight: 2, date: '2026-09-26' },
+          { id: 'g5', semester: 'S1', subjectId: 'physique', type: 'Colle', title: 'Colle Interférences & Michelson', score: 14.0, max: 20, weight: 1, date: '2026-10-07' },
+          { id: 'g6', semester: 'S1', subjectId: 'physique', type: 'DS', title: 'DS2 Mécanique du point & Référentiels', score: 13.8, max: 20, weight: 2, date: '2026-10-17' },
+          { id: 'g7', semester: 'S1', subjectId: 'info', type: 'DS', title: 'DS1 Algorithmique & Arbres binaires', score: 15.5, max: 20, weight: 2, date: '2026-10-14' },
+          { id: 'g8', semester: 'S1', subjectId: 'francais', type: 'DS', title: 'DS1 Dissertation — La nature', score: 12.0, max: 20, weight: 2, date: '2026-11-07' },
+          { id: 'g9', semester: 'S1', subjectId: 'anglais', type: 'Colle', title: 'Khôlle Synthèse & Essai', score: 14.5, max: 20, weight: 1, date: '2026-11-12' },
+          { id: 'g10', semester: 'S1', subjectId: 'maths', type: 'DS', title: 'DS3 Réduction des endomorphismes', score: 15.4, max: 20, weight: 2, date: '2026-11-14' },
+          { id: 'g11', semester: 'S1', subjectId: 'maths', type: 'Colle', title: 'Colle Polynômes annulateurs', score: 16.0, max: 20, weight: 1, date: '2026-11-23' },
+          { id: 'g12', semester: 'S1', subjectId: 'physique', type: 'Colle', title: 'Colle Moment cinétique', score: 14.5, max: 20, weight: 1, date: '2026-11-25' },
+
+          // Semestre 2 (Aperçu / Prévisionnel S2)
+          { id: 'g13', semester: 'S2', subjectId: 'maths', type: 'DM', title: 'DM1 Intégrales à paramètre & Gamma', score: 16.5, max: 20, weight: 1, date: '2027-01-12' },
+          { id: 'g14', semester: 'S2', subjectId: 'physique', type: 'DS', title: 'DS4 Transferts thermiques', score: 14.6, max: 20, weight: 2, date: '2027-01-23' },
+          { id: 'g15', semester: 'S2', subjectId: 'info', type: 'DS', title: 'DS2 Automates & Décidabilité', score: 16.2, max: 20, weight: 2, date: '2027-01-30' }
+        ],
+        concoursBlancs: [
+          {
+            id: 'cb1',
+            name: 'Concours Blanc n°1 (Nov. 2026)',
+            date: '2026-11-21',
+            totalStudents: 42,
+            overallRank: 8,
+            results: [
+              { subjectId: 'maths', score: 14.2, classAvg: 11.4, rank: 7 },
+              { subjectId: 'physique', score: 13.1, classAvg: 11.0, rank: 11 },
+              { subjectId: 'info', score: 15.6, classAvg: 12.8, rank: 4 },
+              { subjectId: 'francais', score: 11.5, classAvg: 10.9, rank: 17 },
+              { subjectId: 'anglais', score: 14.5, classAvg: 12.5, rank: 9 }
+            ]
+          },
+          {
+            id: 'cb2',
+            name: 'Concours Blanc n°2 (Objectif Hiver)',
+            date: '2027-02-13',
+            totalStudents: 42,
+            overallRank: 5,
+            results: [
+              { subjectId: 'maths', score: 15.8, classAvg: 11.9, rank: 4 },
+              { subjectId: 'physique', score: 14.5, classAvg: 11.6, rank: 6 },
+              { subjectId: 'info', score: 16.5, classAvg: 13.0, rank: 3 },
+              { subjectId: 'francais', score: 13.0, classAvg: 11.2, rank: 12 },
+              { subjectId: 'anglais', score: 15.0, classAvg: 12.7, rank: 8 }
+            ]
+          }
+        ],
+        nutrition: {
+          hydrationMl: 1750,
+          hydrationGoalMl: 2500,
+          selectedDay: 0,
+          vitamins: {
+            vitD: [true, true, true, true, false, true, false],
+            vitC: [true, true, false, true, true, true, false],
+            vitB: [true, true, true, true, true, false, false],
+            magnesium: [true, true, true, true, true, true, false],
+            omega3: [true, false, true, true, false, true, false],
+            fer: [true, true, false, true, true, false, false]
+          },
+          meals: {
+            0: { petitDej: 'Flocons d’avoine, banane, amandes, thé vert', dejeuner: 'Filet de poulet, riz basmati complet, brocolis vapeur', diner: 'Pavé de saumon, patate douce rôtie, épinards', collation: 'Pomme & 2 carrés chocolat noir 85%' },
+            1: { petitDej: 'Œufs brouillés, pain complet au levain, kiwi', dejeuner: 'Pavé de cabillaud, quinoa, courgettes grillées', diner: 'Omelette aux champignons, salade de mâche, noix', collation: 'Yaourt grec & myrtilles' },
+            2: { petitDej: 'Porridge chia, lait d’amande, framboises', dejeuner: 'Bœuf maigre, lentilles vertes, carottes', diner: 'Blanc de dinde, haricots verts, semoule complète', collation: 'Poignée de noix & clémentine' },
+            3: { petitDej: 'Tartines beurre d’amande, banane, infusion', dejeuner: 'Saumon teriyaki, riz complet, edamame', diner: 'Soupe de légumes maison, tartine fromage frais', collation: 'Banane avant colle d’anglais' },
+            4: { petitDej: 'Muesli sans sucre ajouté, fromage blanc, orange', dejeuner: 'Steak haché 5%, pâtes complètes, sauce tomate', diner: 'Filet de colin, purée de pois cassés', collation: 'Amandes & chocolat noir' },
+            5: { petitDej: 'Pancakes avoine-banane (avant DS 4h)', dejeuner: 'Poulet au curry doux, riz basmati, épinards', diner: 'Pizza maison légumes & mozzarella', collation: 'Fruits secs pendant le DS' },
+            6: { petitDej: 'Brunch léger : œufs mollets, avocat, pain complet', dejeuner: 'Rôti de veau, pommes de terre vapeur, haricots', diner: 'Velouté potiron, tartine houmous', collation: 'Tisane camomille & pomme' }
+          }
+        },
+        lockin: {
+          sessions: [
+            { id: 'ls1', date: offsetDateOnly(-4), subjectId: 'maths', goal: 'Annales Centrale MP — Réduction', minutes: 100 },
+            { id: 'ls2', date: offsetDateOnly(-3), subjectId: 'physique', goal: 'Problème Mines-Ponts Transferts thermiques', minutes: 90 },
+            { id: 'ls3', date: offsetDateOnly(-2), subjectId: 'info', goal: 'Implémentation Automates déterministes OCaml', minutes: 60 },
+            { id: 'ls4', date: offsetDateOnly(-1), subjectId: 'maths', goal: 'Fiches Intégrales généralisées & Gamma', minutes: 110 },
+            { id: 'ls5', date: offsetDateOnly(0), subjectId: 'physique', goal: 'Exercices Filtrage passe-bande', minutes: 50 }
+          ],
+          draftGoal: 'Annales algèbre linéaire — Centrale MP',
+          draftSubjectId: 'maths',
+          draftTasks: [
+            { id: 'lt1', text: 'Revoir la démonstration du théorème spectral en dimension finie', done: true },
+            { id: 'lt2', text: 'Résoudre la Partie I du sujet Centrale MP (questions 1 à 7)', done: false },
+            { id: 'lt3', text: 'Rédiger au propre la majoration de norme subordonnée', done: false }
+          ]
+        }
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const initial = createDefaultData();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+          return initial;
+        }
+        return JSON.parse(raw);
+      } catch (e) {
+        return createDefaultData();
+      }
+    }
+
+    let appState = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        showToast('Attention : espace de stockage local saturé.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 3. THÈME, COULEUR D'ACCENTUATION & UTILITAIRES
+    // =========================================================================
+    function hexToRgb(hex) {
+      const clean = hex.replace('#', '');
+      const bigint = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
+      return `${(bigint >> 16) & 255}, ${(bigint >> 8) & 255}, ${bigint & 255}`;
+    }
+
+    function applyThemeAndAccent() {
+      const htmlEl = document.documentElement;
+      const isDark = appState.settings.theme === 'dark';
+      if (isDark) {
+        htmlEl.classList.add('dark');
+      } else {
+        htmlEl.classList.remove('dark');
+      }
+
+      const metaTheme = document.getElementById('meta-theme-color');
+      if (metaTheme) metaTheme.setAttribute('content', isDark ? '#0B0D11' : '#F8FAFC');
+
+      const accent = appState.settings.accent || '#6366F1';
+      htmlEl.style.setProperty('--accent', accent);
+      htmlEl.style.setProperty('--accent-rgb', hexToRgb(accent));
+
+      const icon = isDark ? '🌙' : '☀️';
+      const label = isDark ? 'Sombre' : 'Clair';
+      const dIcon = document.getElementById('theme-icon-desktop');
+      const dLabel = document.getElementById('theme-label-desktop');
+      const mIcon = document.getElementById('theme-icon-mobile');
+      if (dIcon) dIcon.textContent = icon;
+      if (dLabel) dLabel.textContent = label;
+      if (mIcon) mIcon.textContent = icon;
+
+      const swBadge = document.getElementById('sidebar-week-badge');
+      const mwBadge = document.getElementById('mobile-week-badge');
+      if (swBadge) swBadge.textContent = `Sem. ${appState.settings.activeWeek}`;
+      if (mwBadge) mwBadge.textContent = `Semaine ${appState.settings.activeWeek} ⇄`;
+
+      const sName = document.getElementById('sidebar-student-name');
+      const sClass = document.getElementById('sidebar-class-name');
+      if (sName) sName.textContent = appState.settings.studentName || 'Étudiant MP';
+      if (sClass) sClass.textContent = appState.settings.className || 'CPGE MP';
+    }
+
+    function toggleTheme() {
+      appState.settings.theme = appState.settings.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      applyThemeAndAccent();
+      renderCurrentTab();
+    }
+
+    function toggleActiveWeek() {
+      appState.settings.activeWeek = appState.settings.activeWeek === 'A' ? 'B' : 'A';
+      saveState();
+      applyThemeAndAccent();
+      renderCurrentTab();
+      showToast(`Bascule sur la Semaine ${appState.settings.activeWeek}`, 'info');
+    }
+
+    function getSubject(id) {
+      return appState.subjects.find(s => s.id === id) || { id, name: 'Matière', short: 'Mat.', coeff: 1, color: '#64748B' };
+    }
+
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatFrNum(num, digits = 2) {
+      if (num === null || num === undefined || isNaN(num)) return '—';
+      return Number(num).toFixed(digits).replace('.', ',');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const dotColor = type === 'error' ? '#F43F5E' : type === 'info' ? '#0EA5E9' : '#10B981';
+      toast.className = 'surface-card animate-view';
+      toast.style.cssText = 'pointer-events: auto; padding: 12px 16px; display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 500; box-shadow: 0 10px 25px rgba(0,0,0,0.28);';
+      toast.innerHTML = `
+        <span style="width: 8px; height: 8px; border-radius: 99px; background: ${dotColor}; flex-shrink: 0;"></span>
+        <span style="flex: 1;" class="text-main">${escapeHTML(message)}</span>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3100);
+    }
+
+    // =========================================================================
+    // 4. NAVIGATION ENTRE ONGLETS
+    // =========================================================================
+    let uiState = {
+      activeTab: 'dashboard',
+      planningSubTab: 'edt', // 'edt' | 'colles' | 'ds'
+      edtDayFilter: 'all',
+      notesSemester: 'S1', // 'S1' | 'S2' | 'ALL'
+      notesMode: 'cc', // 'cc' | 'cb'
+      notesSubjectFilter: 'all',
+      selectedCbId: null
+    };
+
+    function switchTab(tab) {
+      uiState.activeTab = tab;
+      document.querySelectorAll('[data-nav]').forEach(btn => {
+        if (btn.dataset.nav === tab) {
+          btn.classList.add('active');
+        } else {
+          btn.classList.remove('active');
+        }
+      });
+      renderCurrentTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderCurrentTab() {
+      const container = document.getElementById('app-container');
+      if (!container) return;
+
+      switch (uiState.activeTab) {
+        case 'dashboard': container.innerHTML = renderDashboardView(); break;
+        case 'planning': container.innerHTML = renderPlanningView(); break;
+        case 'notes': container.innerHTML = renderNotesView(); break;
+        case 'nutrition': container.innerHTML = renderNutritionView(); break;
+        case 'settings': container.innerHTML = renderSettingsView(); break;
+      }
+    }
+
+    // =========================================================================
+    // 5. CALCULS ACADÉMIQUES & SCORE ÉNERGIE
+    // =========================================================================
+    function computeSubjectAverage(semester, subjectId) {
+      const items = appState.grades.filter(g => (semester === 'ALL' || g.semester === semester) && g.subjectId === subjectId);
+      if (!items.length) return null;
+      let sum = 0;
+      let weightSum = 0;
+      items.forEach(g => {
+        const w = Number(g.weight) || 1;
+        const normalized = (Number(g.score) / (Number(g.max) || 20)) * 20;
+        sum += normalized * w;
+        weightSum += w;
+      });
+      return weightSum > 0 ? sum / weightSum : null;
+    }
+
+    function computeGeneralAverage(semester) {
+      let weightedSum = 0;
+      let coeffSum = 0;
+      appState.subjects.forEach(sub => {
+        const avg = computeSubjectAverage(semester, sub.id);
+        if (avg !== null) {
+          weightedSum += avg * Number(sub.coeff);
+          coeffSum += Number(sub.coeff);
+        }
+      });
+      return coeffSum > 0 ? weightedSum / coeffSum : null;
+    }
+
+    function computeConcoursBlancStats(cb) {
+      let studentWeighted = 0;
+      let classWeighted = 0;
+      let coeffSum = 0;
+      cb.results.forEach(r => {
+        const sub = getSubject(r.subjectId);
+        const c = Number(sub.coeff) || 1;
+        studentWeighted += Number(r.score) * c;
+        classWeighted += Number(r.classAvg) * c;
+        coeffSum += c;
+      });
+      const studentAvg = coeffSum > 0 ? studentWeighted / coeffSum : 0;
+      const classAvg = coeffSum > 0 ? classWeighted / coeffSum : 0;
+      return { studentAvg, classAvg, spread: studentAvg - classAvg };
+    }
+
+    function computeEnergyScore() {
+      const hydroRatio = Math.min(1, appState.nutrition.hydrationMl / (appState.nutrition.hydrationGoalMl || 2500));
+      const hydroScore = hydroRatio * 30;
+
+      const vitKeys = Object.keys(appState.nutrition.vitamins);
+      let checked = 0;
+      let total = vitKeys.length * 7;
+      vitKeys.forEach(k => {
+        checked += appState.nutrition.vitamins[k].filter(Boolean).length;
+      });
+      const vitScore = total > 0 ? (checked / total) * 40 : 0;
+
+      let filledMeals = 0;
+      for (let d = 0; d < 7; d++) {
+        const m = appState.nutrition.meals[d] || {};
+        if (m.petitDej) filledMeals++;
+        if (m.dejeuner) filledMeals++;
+        if (m.diner) filledMeals++;
+      }
+      const mealScore = Math.min(20, (filledMeals / 21) * 20);
+
+      const totalMins = appState.lockin.sessions.reduce((acc, s) => acc + (Number(s.minutes) || 0), 0);
+      const focusScore = totalMins >= 180 ? 10 : (totalMins / 180) * 10;
+
+      return Math.round(hydroScore + vitScore + mealScore + focusScore);
+    }
+
+    function getCountdownParts(targetIso) {
+      const target = new Date(targetIso).getTime();
+      const now = Date.now();
+      const diff = Math.max(0, target - now);
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const mins = Math.floor((diff / (1000 * 60)) % 60);
+      return { days, hours, mins };
+    }
+
+    // =========================================================================
+    // 6. VUE A : TABLEAU DE BORD MODULABLE (ACCUEIL)
+    // =========================================================================
+    function renderDashboardView() {
+      const now = new Date();
+      const dateFormatted = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      const jsDay = now.getDay(); // 0=Dimanche, 1=Lundi...
+      const mpDayIndex = jsDay === 0 ? 0 : jsDay - 1;
+      const dayNames = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+
+      const w = appState.settings.widgets;
+      const upcomingDs = [...appState.dsList]
+        .filter(d => new Date(d.date).getTime() > Date.now() - 3600 * 1000 * 12)
+        .sort((a, b) => new Date(a.date) - new Date(b.date));
+
+      const nextDs = upcomingDs.find(d => !d.isConcoursBlanc) || upcomingDs[0];
+      const nextCb = upcomingDs.find(d => d.isConcoursBlanc);
+
+      const nextColle = appState.colles.find(c => c.status === 'À venir') || appState.colles[0];
+      const todaySlots = (appState.schedule[appState.settings.activeWeek] || [])
+        .filter(s => s.day === mpDayIndex)
+        .sort((a, b) => a.start.localeCompare(b.start));
+
+      const totalLockInMins = appState.lockin.sessions.reduce((acc, s) => acc + Number(s.minutes || 0), 0);
+      const lockInHours = Math.floor(totalLockInMins / 60);
+      const lockInRemMins = totalLockInMins % 60;
+
+      const activeAvg = computeGeneralAverage('S1') !== null ? computeGeneralAverage('S1') : computeGeneralAverage('S2');
+      const activeSemLabel = computeGeneralAverage('S1') !== null ? 'S1' : 'S2';
+      const energyScore = computeEnergyScore();
+
+      return `
+        <div class="stack-6 animate-view">
+          <!-- En-tête Tableau de bord -->
+          <div class="flex-between" style="flex-wrap: wrap;">
+            <div>
+              <div class="flex-wrap-gap" style="font-size: 12px; text-transform: capitalize; margin-bottom: 4px;" class="text-mut">
+                <span class="text-mut">${escapeHTML(dateFormatted)}</span>
+                <span class="text-mut">•</span>
+                <button onclick="toggleActiveWeek()" class="accent-bg-soft font-mono" style="font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px;">
+                  Semaine ${appState.settings.activeWeek}
+                </button>
+              </div>
+              <h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em;">
+                Bonjour, ${escapeHTML(appState.settings.studentName.split(' ')[0])}
+              </h1>
+              <p style="margin: 3px 0 0; font-size: 13px;" class="text-sec">
+                CPGE MP (2026-2027) — Cap sur les concours, garde le rythme et la lucidité.
+              </p>
+            </div>
+
+            <button onclick="openLockIn()" class="btn-primary">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+              <span>Lancer Mode Lock-in</span>
+            </button>
+          </div>
+
+          <!-- Bandeau Rappel Actif -->
+          ${renderActiveReminderBanner()}
+
+          <!-- KPIs Synthétiques -->
+          <div class="grid-kpi">
+            <div onclick="switchTab('notes')" class="surface-card" style="padding: 16px; cursor: pointer;">
+              <div style="font-size: 12px; font-weight: 500;" class="text-mut">Moyenne ${activeSemLabel}</div>
+              <div style="margin-top: 6px; display: flex; align-items: baseline; gap: 4px;">
+                <span class="font-mono" style="font-size: 24px; font-weight: 700;">${activeAvg !== null ? formatFrNum(activeAvg) : '—'}</span>
+                <span class="font-mono text-mut" style="font-size: 12px;">/20</span>
+              </div>
+              <div class="accent-text" style="margin-top: 4px; font-size: 11px; font-weight: 600;">Pondérée coeffs MP →</div>
+            </div>
+
+            <div onclick="openLockIn()" class="surface-card" style="padding: 16px; cursor: pointer;">
+              <div style="font-size: 12px; font-weight: 500;" class="text-mut">Focus Lock-in (Sem.)</div>
+              <div style="margin-top: 6px;">
+                <span class="font-mono" style="font-size: 24px; font-weight: 700;">${lockInHours}h${String(lockInRemMins).padStart(2, '0')}</span>
+              </div>
+              <div style="margin-top: 4px; font-size: 11px; font-weight: 600; color: #10B981;">${appState.lockin.sessions.length} sessions enregistrées</div>
+            </div>
+
+            <div onclick="uiState.planningSubTab='colles'; switchTab('planning')" class="surface-card" style="padding: 16px; cursor: pointer;">
+              <div style="font-size: 12px; font-weight: 500;" class="text-mut">Colles semaine</div>
+              <div style="margin-top: 6px; display: flex; align-items: baseline; gap: 5px;">
+                <span class="font-mono" style="font-size: 24px; font-weight: 700;">${appState.colles.filter(c => c.status === 'Notée').length}/${appState.colles.length}</span>
+                <span style="font-size: 12px;" class="text-mut">passées</span>
+              </div>
+              <div style="margin-top: 4px; font-size: 11px;" class="text-sec truncate">${nextColle ? escapeHTML(getSubject(nextColle.subjectId).short + ' • ' + nextColle.slot.split('•')[0]) : 'Aucune colle'}</div>
+            </div>
+
+            <div onclick="switchTab('nutrition')" class="surface-card" style="padding: 16px; cursor: pointer;">
+              <div style="font-size: 12px; font-weight: 500;" class="text-mut">Énergie Prépa</div>
+              <div style="margin-top: 6px; display: flex; align-items: baseline; gap: 4px;">
+                <span class="font-mono" style="font-size: 24px; font-weight: 700;">${energyScore}</span>
+                <span class="font-mono text-mut" style="font-size: 12px;">/100</span>
+              </div>
+              <div style="margin-top: 4px; font-size: 11px; font-weight: 600; color: #F59E0B;">${(appState.nutrition.hydrationMl / 1000).toFixed(2).replace('.', ',')} L d'eau aujourd'hui</div>
+            </div>
+          </div>
+
+          <!-- Grille Principale des Widgets Modulables -->
+          <div class="grid-dashboard">
+            <!-- Colonne Gauche -->
+            <div class="stack-4">
+              ${w.countdown ? `
+              <div class="surface-card" style="padding: 20px;">
+                <div class="flex-between" style="margin-bottom: 14px;">
+                  <h2 style="margin: 0; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                    <span class="accent-bg" style="width: 8px; height: 8px; border-radius: 99px; display: inline-block;"></span>
+                    <span>Prochaines Échéances (DS & Concours Blanc)</span>
+                  </h2>
+                  <button onclick="uiState.planningSubTab='ds'; switchTab('planning')" class="accent-text" style="font-size: 12px; font-weight: 600;">Calendrier →</button>
+                </div>
+                <div class="grid-2">
+                  ${nextDs ? renderCountdownCard(nextDs, 'Prochain DS') : ''}
+                  ${nextCb ? renderCountdownCard(nextCb, 'Concours Blanc') : ''}
+                </div>
+              </div>
+              ` : ''}
+
+              ${w.todaySchedule ? `
+              <div class="surface-card" style="padding: 20px;">
+                <div class="flex-between" style="margin-bottom: 14px;">
+                  <div>
+                    <h2 style="margin: 0; font-size: 14px; font-weight: 700;">Programme — ${jsDay === 0 ? 'Aperçu Lundi' : dayNames[mpDayIndex]} (Sem. ${appState.settings.activeWeek})</h2>
+                    <div style="font-size: 12px; margin-top: 2px;" class="text-mut">${todaySlots.length} créneaux planifiés</div>
+                  </div>
+                  <button onclick="uiState.planningSubTab='edt'; switchTab('planning')" class="accent-text" style="font-size: 12px; font-weight: 600;">Semaine complète →</button>
+                </div>
+
+                ${todaySlots.length ? `
+                <div class="stack-2">
+                  ${todaySlots.map(slot => {
+                    const sub = getSubject(slot.subjectId);
+                    return `
+                      <div class="surface-subtle flex-between" style="padding: 11px 13px;">
+                        <div style="display: flex; align-items: center; gap: 11px; min-width: 0;">
+                          <div style="width: 4px; height: 34px; border-radius: 99px; background-color: ${sub.color}; flex-shrink: 0;"></div>
+                          <div style="min-width: 0;">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                              <span class="font-mono" style="font-size: 12px; font-weight: 700;">${slot.start} – ${slot.end}</span>
+                              <span style="font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 5px; background: rgba(148,163,184,0.16);" class="text-sec">${escapeHTML(slot.type)}</span>
+                            </div>
+                            <div style="font-size: 13px; font-weight: 600; margin-top: 2px;" class="truncate">${escapeHTML(slot.title)}</div>
+                          </div>
+                        </div>
+                        <span class="font-mono text-mut" style="font-size: 11px; flex-shrink: 0;">${escapeHTML(slot.room || '')}</span>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+                ` : `<p style="font-size: 12px; text-align: center; padding: 16px 0;" class="text-mut">Aucun cours enregistré pour ce jour.</p>`}
+              </div>
+              ` : ''}
+
+              ${w.lockinWeekly ? `
+              <div class="surface-card" style="padding: 20px;">
+                <div class="flex-between" style="margin-bottom: 14px;">
+                  <div>
+                    <h2 style="margin: 0; font-size: 14px; font-weight: 700;">Temps de travail profond (Lock-in)</h2>
+                    <div style="font-size: 12px; margin-top: 2px;" class="text-mut">Répartition hebdomadaire par matière</div>
+                  </div>
+                  <button onclick="openLockIn()" class="accent-bg-soft" style="font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 9px;">+ Session</button>
+                </div>
+                ${renderWeeklyFocusBreakdown()}
+              </div>
+              ` : ''}
+            </div>
+
+            <!-- Colonne Droite -->
+            <div class="stack-4">
+              ${w.nextColle ? `
+              <div class="surface-card" style="padding: 20px;">
+                <div class="flex-between" style="margin-bottom: 12px;">
+                  <h2 style="margin: 0; font-size: 14px; font-weight: 700;">Prochaine Colle</h2>
+                  <button onclick="uiState.planningSubTab='colles'; switchTab('planning')" class="accent-text" style="font-size: 12px; font-weight: 600;">Toutes les colles →</button>
+                </div>
+                ${nextColle ? (() => {
+                  const sub = getSubject(nextColle.subjectId);
+                  return `
+                    <div class="surface-subtle stack-2" style="padding: 14px;">
+                      <div class="flex-between">
+                        <span class="badge" style="background-color: ${sub.color}22; color: ${sub.color};">${escapeHTML(sub.name)}</span>
+                        <span class="font-mono text-sec" style="font-size: 12px; font-weight: 600;">${escapeHTML(nextColle.room)}</span>
+                      </div>
+                      <div class="font-mono" style="font-size: 12.5px; font-weight: 700;">${escapeHTML(nextColle.slot)}</div>
+                      <div style="font-size: 12px;" class="text-sec">Colleur : <strong class="text-main">${escapeHTML(nextColle.examiner)}</strong></div>
+                      <div class="surface-card" style="padding: 10px; font-size: 12px; border-radius: 10px;">
+                        <strong>Programme :</strong> <span class="text-sec">${escapeHTML(nextColle.syllabus)}</span>
+                      </div>
+                    </div>
+                  `;
+                })() : `<p style="font-size: 12px;" class="text-mut">Aucune colle programmée.</p>`}
+              </div>
+              ` : ''}
+
+              ${w.hydrationVitamins ? `
+              <div class="surface-card stack-4" style="padding: 20px;">
+                <div class="flex-between">
+                  <h2 style="margin: 0; font-size: 14px; font-weight: 700;">Hydratation & Vitamines</h2>
+                  <button onclick="switchTab('nutrition')" class="accent-text" style="font-size: 12px; font-weight: 600;">Détails →</button>
+                </div>
+
+                <!-- Jauge Eau -->
+                <div class="surface-subtle stack-2" style="padding: 14px;">
+                  <div class="flex-between">
+                    <span style="font-size: 12px; font-weight: 600;" class="text-sec">Hydratation du jour</span>
+                    <span class="font-mono" style="font-size: 12px; font-weight: 700; color: #38BDF8;">
+                      ${(appState.nutrition.hydrationMl / 1000).toFixed(2).replace('.', ',')} L / ${(appState.nutrition.hydrationGoalMl / 1000).toFixed(1).replace('.', ',')} L
+                    </span>
+                  </div>
+                  <div class="progress-track">
+                    <div class="progress-fill" style="width: ${Math.min(100, (appState.nutrition.hydrationMl / appState.nutrition.hydrationGoalMl) * 100)}%; background-color: #0EA5E9;"></div>
+                  </div>
+                  <div style="display: flex; gap: 8px; padding-top: 4px;">
+                    <button onclick="adjustHydration(-250)" class="surface-card font-mono" style="flex: 1; padding: 7px; border-radius: 9px; font-size: 12px; font-weight: 600;">-250 mL</button>
+                    <button onclick="adjustHydration(250)" class="font-mono" style="flex: 1; padding: 7px; border-radius: 9px; font-size: 12px; font-weight: 700; background: rgba(14,165,233,0.18); color: #38BDF8; border: 1px solid rgba(14,165,233,0.32);">+250 mL</button>
+                  </div>
+                </div>
+
+                <!-- Vitamines du jour -->
+                <div>
+                  <div style="font-size: 12px; margin-bottom: 8px;" class="text-mut">Micronutriments essentiels aujourd'hui :</div>
+                  <div class="grid-2" style="gap: 8px;">
+                    ${getVitaminDefinitions().map(v => {
+                      const todayIdx = jsDay === 0 ? 6 : jsDay - 1;
+                      const checked = Boolean(appState.nutrition.vitamins[v.key]?.[todayIdx]);
+                      return `
+                        <button onclick="toggleVitaminDay('${v.key}', ${todayIdx})" class="${checked ? 'accent-bg-soft' : 'surface-subtle text-sec'}" style="display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; text-align: left;">
+                          <span class="${checked ? 'accent-bg' : ''}" style="width: 16px; height: 16px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; border: 1px solid ${checked ? 'transparent' : 'var(--border-strong)'}; flex-shrink: 0;">
+                            ${checked ? '✓' : ''}
+                          </span>
+                          <span class="truncate">${v.label}</span>
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              </div>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCountdownCard(ds, badgeLabel) {
+      const sub = getSubject(ds.subjectId);
+      const cd = getCountdownParts(ds.date);
+      const dateStr = new Date(ds.date).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+      return `
+        <div class="surface-subtle stack-2" style="padding: 14px; display: flex; flex-direction: column; justify-content: space-between;">
+          <div class="flex-between">
+            <span class="badge" style="background-color: ${sub.color}22; color: ${sub.color}; font-size: 10px; text-transform: uppercase;">
+              ${escapeHTML(badgeLabel)} • ${escapeHTML(sub.short)}
+            </span>
+            <span class="font-mono text-mut" style="font-size: 11px;">${escapeHTML(dateStr)}</span>
+          </div>
+          <div style="font-size: 12.5px; font-weight: 600;" class="truncate">${escapeHTML(ds.title)}</div>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center;" class="font-mono">
+            <div class="surface-card" style="padding: 6px 4px; border-radius: 9px;">
+              <div class="accent-text" style="font-size: 14px; font-weight: 700;">${cd.days}j</div>
+              <div class="text-mut" style="font-size: 9px;">JOURS</div>
+            </div>
+            <div class="surface-card" style="padding: 6px 4px; border-radius: 9px;">
+              <div style="font-size: 14px; font-weight: 700;">${String(cd.hours).padStart(2, '0')}h</div>
+              <div class="text-mut" style="font-size: 9px;">HEURES</div>
+            </div>
+            <div class="surface-card" style="padding: 6px 4px; border-radius: 9px;">
+              <div style="font-size: 14px; font-weight: 700;">${String(cd.mins).padStart(2, '0')}m</div>
+              <div class="text-mut" style="font-size: 9px;">MIN</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderWeeklyFocusBreakdown() {
+      const map = {};
+      appState.subjects.forEach(s => { map[s.id] = 0; });
+      appState.lockin.sessions.forEach(sess => {
+        map[sess.subjectId] = (map[sess.subjectId] || 0) + (Number(sess.minutes) || 0);
+      });
+      const maxMins = Math.max(60, ...Object.values(map));
+
+      return `
+        <div class="stack-3">
+          ${appState.subjects.map(sub => {
+            const mins = map[sub.id] || 0;
+            const pct = Math.round((mins / maxMins) * 100);
+            const h = Math.floor(mins / 60);
+            const m = mins % 60;
+            return `
+              <div class="stack-2" style="gap: 4px;">
+                <div class="flex-between" style="font-size: 12px;">
+                  <span class="text-sec" style="font-weight: 500;">${escapeHTML(sub.name)}</span>
+                  <span class="font-mono" style="font-weight: 700;">${h}h${String(m).padStart(2, '0')}</span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" style="width: ${pct}%; background-color: ${sub.color};"></div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderActiveReminderBanner() {
+      const activeRems = (appState.reminders || []).filter(r => r.active);
+      if (!activeRems.length) return '';
+      const next = activeRems[0];
+      return `
+        <div class="surface-card flex-between" style="padding: 12px 16px; border-left: 4px solid var(--accent);">
+          <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+            <span class="accent-bg-soft font-mono" style="font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 7px; flex-shrink: 0;">🔔 ${escapeHTML(next.time)}</span>
+            <span style="font-size: 13px; font-weight: 600;" class="truncate">${escapeHTML(next.title)}</span>
+          </div>
+          <button onclick="dismissReminder('${next.id}')" class="text-mut" style="font-size: 12px; font-weight: 600; padding: 4px 8px;">
+            OK
+          </button>
+        </div>
+      `;
+    }
+
+    function dismissReminder(id) {
+      const rem = appState.reminders.find(r => r.id === id);
+      if (rem) rem.active = false;
+      saveState();
+      renderCurrentTab();
+    }
+
+    // =========================================================================
+    // 7. VUE B : PLANNING, EMPLOI DU TEMPS A/B, COLLES & CALENDRIER DS
+    // =========================================================================
+    function renderPlanningView() {
+      return `
+        <div class="stack-6 animate-view">
+          <div class="flex-between" style="flex-wrap: wrap;">
+            <div>
+              <h1 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em;">Planning, Colles & DS</h1>
+              <p style="margin: 3px 0 0; font-size: 13px;" class="text-sec">Organisation hebdomadaire Semaine A / B, suivi des khôlles et devoirs surveillés.</p>
+            </div>
+
+            <div class="segmented-control">
+              <button onclick="uiState.planningSubTab='edt'; renderCurrentTab()" class="segmented-btn ${uiState.planningSubTab === 'edt' ? 'active' : ''}">Emploi du temps</button>
+              <button onclick="uiState.planningSubTab='colles'; renderCurrentTab()" class="segmented-btn ${uiState.planningSubTab === 'colles' ? 'active' : ''}">Colles (${appState.colles.length})</button>
+              <button onclick="uiState.planningSubTab='ds'; renderCurrentTab()" class="segmented-btn ${uiState.planningSubTab === 'ds' ? 'active' : ''}">Calendrier DS (${appState.dsList.length})</button>
+            </div>
+          </div>
+
+          ${uiState.planningSubTab === 'edt' ? renderEdtSubTab() : ''}
+          ${uiState.planningSubTab === 'colles' ? renderCollesSubTab() : ''}
+          ${uiState.planningSubTab === 'ds' ? renderDsSubTab() : ''}
+        </div>
+      `;
+    }
+
+    function renderEdtSubTab() {
+      const week = appState.settings.activeWeek;
+      const slots = appState.schedule[week] || [];
+      const days = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+
+      return `
+        <div class="stack-4">
+          <div class="surface-card flex-between" style="padding: 14px 16px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span style="font-size: 12.5px; font-weight: 600;" class="text-sec">Semaine active :</span>
+              <div class="segmented-control">
+                <button onclick="appState.settings.activeWeek='A'; saveState(); applyThemeAndAccent(); renderCurrentTab();" class="segmented-btn font-mono ${week === 'A' ? 'active' : ''}">Semaine A</button>
+                <button onclick="appState.settings.activeWeek='B'; saveState(); applyThemeAndAccent(); renderCurrentTab();" class="segmented-btn font-mono ${week === 'B' ? 'active' : ''}">Semaine B</button>
+              </div>
+            </div>
+
+            <div class="flex-wrap-gap">
+              <button onclick="openAddReminderModal()" class="btn-secondary" style="font-size: 12px;">🔔 + Rappel</button>
+              <button onclick="openAddSlotModal()" class="btn-primary" style="font-size: 12px; padding: 8px 14px;">+ Ajouter un créneau</button>
+            </div>
+          </div>
+
+          ${appState.reminders.length ? `
+          <div class="surface-card stack-2" style="padding: 14px 16px;">
+            <div style="font-size: 12px; font-weight: 700;" class="text-sec">Rappels visuels programmés</div>
+            <div class="flex-wrap-gap">
+              ${appState.reminders.map(r => `
+                <div class="surface-subtle" style="padding: 6px 12px; display: inline-flex; align-items: center; gap: 8px; font-size: 12px;">
+                  <span class="font-mono accent-text" style="font-weight: 700;">${escapeHTML(r.time)}</span>
+                  <span>${escapeHTML(r.title)}</span>
+                  <button onclick="deleteReminder('${r.id}')" class="text-mut" title="Supprimer">✕</button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          ` : ''}
+
+          <!-- Filtre rapide jour -->
+          <div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;">
+            <button onclick="uiState.edtDayFilter='all'; renderCurrentTab()" class="segmented-btn ${uiState.edtDayFilter === 'all' ? 'active' : 'surface-card'}">Tous les jours</button>
+            ${days.map((d, idx) => `
+              <button onclick="uiState.edtDayFilter=${idx}; renderCurrentTab()" class="segmented-btn ${uiState.edtDayFilter === idx ? 'active' : 'surface-card'}">${d}</button>
+            `).join('')}
+          </div>
+
+          <!-- Grille Hebdomadaire -->
+          <div class="grid-3">
+            ${days.map((dayName, dayIdx) => {
+              if (uiState.edtDayFilter !== 'all' && uiState.edtDayFilter !== dayIdx) return '';
+              const daySlots = slots.filter(s => s.day === dayIdx).sort((a, b) => a.start.localeCompare(b.start));
+              return `
+                <div class="surface-card stack-3" style="padding: 16px;">
+                  <div class="flex-between" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+                    <span style="font-weight: 700; font-size: 14px;">${dayName}</span>
+                    <span class="font-mono text-mut" style="font-size: 11px;">${daySlots.length} créneaux</span>
+                  </div>
+                  <div class="stack-2">
+                    ${daySlots.length ? daySlots.map(slot => {
+                      const sub = getSubject(slot.subjectId);
+                      const typeStyle = slot.type === 'Colle' ? 'background: rgba(245,158,11,0.16); color: #FBBF24;'
+                        : slot.type === 'DS' ? 'background: rgba(244,63,94,0.16); color: #FB7185;'
+                        : slot.type === 'Perso' ? 'background: rgba(16,185,129,0.16); color: #34D399;'
+                        : 'background: rgba(148,163,184,0.16); color: var(--text-secondary);';
+                      return `
+                        <div class="surface-subtle" style="padding: 11px 12px;">
+                          <div class="flex-between">
+                            <span class="font-mono" style="font-size: 12px; font-weight: 700; color: ${sub.color};">${slot.start} – ${slot.end}</span>
+                            <div style="display: flex; align-items: center; gap: 6px;">
+                              <span style="font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 5px; ${typeStyle}">${escapeHTML(slot.type)}</span>
+                              <button onclick="deleteScheduleSlot('${slot.id}')" class="text-mut" style="font-size: 11px;" title="Supprimer">✕</button>
+                            </div>
+                          </div>
+                          <div style="font-size: 12.5px; font-weight: 600; margin-top: 4px;">${escapeHTML(slot.title)}</div>
+                          <div class="flex-between text-mut" style="margin-top: 6px; font-size: 11px;">
+                            <span>${escapeHTML(sub.short)}</span>
+                            <span class="font-mono">${escapeHTML(slot.room || '')}</span>
+                          </div>
+                        </div>
+                      `;
+                    }).join('') : `<div class="text-mut" style="font-size: 12px; text-align: center; padding: 20px 0;">Journée libre</div>`}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCollesSubTab() {
+      return `
+        <div class="stack-4">
+          <div class="flex-between" style="flex-wrap: wrap;">
+            <p style="margin: 0; font-size: 13px;" class="text-sec">Suivi des interrogations orales hebdomadaires et points à consolider.</p>
+            <button onclick="openAddColleModal()" class="btn-primary" style="font-size: 12px; padding: 8px 14px;">+ Ajouter une colle</button>
+          </div>
+
+          <div class="grid-2">
+            ${appState.colles.map(c => {
+              const sub = getSubject(c.subjectId);
+              const hasGrade = c.grade !== null && c.grade !== undefined && c.grade !== '';
+              return `
+                <div class="surface-card stack-3" style="padding: 18px; display: flex; flex-direction: column; justify-content: space-between;">
+                  <div class="stack-3">
+                    <div class="flex-between" style="align-items: flex-start;">
+                      <div>
+                        <span class="badge" style="background-color: ${sub.color}22; color: ${sub.color};">${escapeHTML(sub.name)}</span>
+                        <div class="font-mono" style="font-size: 12px; font-weight: 700; margin-top: 8px;">${escapeHTML(c.slot)} • ${escapeHTML(c.room)}</div>
+                        <div style="font-size: 12px; margin-top: 2px;" class="text-sec">Colleur : <strong class="text-main">${escapeHTML(c.examiner)}</strong></div>
+                      </div>
+
+                      <div style="display: flex; align-items: center; gap: 8px;">
+                        ${hasGrade
+                          ? `<div class="accent-bg-soft font-mono" style="font-size: 17px; font-weight: 700; padding: 6px 12px; border-radius: 11px;">${formatFrNum(c.grade, 1)}<span style="font-size: 11px; opacity: 0.75;">/20</span></div>`
+                          : `<button onclick="openGradeColleModal('${c.id}')" class="btn-secondary accent-text" style="font-size: 12px;">+ Saisir note</button>`
+                        }
+                        <button onclick="deleteColle('${c.id}')" class="text-mut" style="padding: 4px;" title="Supprimer">✕</button>
+                      </div>
+                    </div>
+
+                    <div class="surface-subtle" style="padding: 12px; font-size: 12px;">
+                      <div style="font-weight: 700; margin-bottom: 3px;">Programme de colle :</div>
+                      <div class="text-sec">${escapeHTML(c.syllabus)}</div>
+                    </div>
+                  </div>
+
+                  <div class="stack-2" style="gap: 5px;">
+                    <label style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #F59E0B;">
+                      ⚡ Points à retravailler
+                    </label>
+                    <textarea rows="2" onchange="updateColleReview('${c.id}', this.value)" placeholder="Noter les erreurs d'étourderie, démonstrations à revoir..." class="input-field" style="resize: vertical;">${escapeHTML(c.toReview || '')}</textarea>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDsSubTab() {
+      const sorted = [...appState.dsList].sort((a, b) => new Date(a.date) - new Date(b.date));
+      const statuses = ['Non commencé', 'Fiches prêtes', 'Annales en cours', 'Prêt'];
+
+      return `
+        <div class="stack-4">
+          <div class="flex-between" style="flex-wrap: wrap;">
+            <p style="margin: 0; font-size: 13px;" class="text-sec">Devoirs Surveillés et Concours Blancs à venir avec suivi de préparation.</p>
+            <button onclick="openAddDsModal()" class="btn-primary" style="font-size: 12px; padding: 8px 14px;">+ Ajouter un DS</button>
+          </div>
+
+          <div class="stack-3">
+            ${sorted.map(ds => {
+              const sub = getSubject(ds.subjectId);
+              const cd = getCountdownParts(ds.date);
+              const dateStr = new Date(ds.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+              return `
+                <div class="surface-card flex-between" style="padding: 18px; flex-wrap: wrap; gap: 14px;">
+                  <div style="flex: 1; min-width: 240px;" class="stack-2">
+                    <div class="flex-wrap-gap">
+                      <span class="badge" style="background-color: ${sub.color}22; color: ${sub.color};">
+                        ${ds.isConcoursBlanc ? 'CONCOURS BLANC' : escapeHTML(sub.name)}
+                      </span>
+                      <span class="font-mono text-sec" style="font-size: 12px; text-transform: capitalize;">${escapeHTML(dateStr)} • ${escapeHTML(ds.duration)}</span>
+                      <span class="font-mono accent-text" style="font-size: 12px; font-weight: 700;">J-${cd.days}</span>
+                    </div>
+                    <div style="font-weight: 700; font-size: 15px;">${escapeHTML(ds.title)}</div>
+                    <div style="font-size: 12.5px;" class="text-sec"><strong class="text-main">Programme :</strong> ${escapeHTML(ds.chapters)}</div>
+                  </div>
+
+                  <div style="display: flex; align-items: center; gap: 10px;">
+                    <select onchange="updateDsStatus('${ds.id}', this.value)" class="input-field" style="width: auto; font-weight: 600; font-size: 12px;">
+                      ${statuses.map(st => `<option value="${st}" ${ds.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                    </select>
+                    <button onclick="deleteDs('${ds.id}')" class="text-mut" style="padding: 6px;" title="Supprimer">✕</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. VUE C : NOTES & STATISTIQUES (S1 / S2 STRICT + CONCOURS BLANCS)
+    // =========================================================================
+    function renderNotesView() {
+      return `
+        <div class="stack-6 animate-view">
+          <div class="flex-between" style="flex-wrap: wrap;">
+            <div>
+              <h1 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em;">Notes & Statistiques Académiques</h1>
+              <p style="margin: 3px 0 0; font-size: 13px;" class="text-sec">Suivi pondéré par coefficients MP et bilan dédié aux Concours Blancs.</p>
+            </div>
+
+            <div class="segmented-control">
+              <button onclick="uiState.notesMode='cc'; renderCurrentTab()" class="segmented-btn ${uiState.notesMode === 'cc' ? 'active' : ''}">Contrôle Continu</button>
+              <button onclick="uiState.notesMode='cb'; renderCurrentTab()" class="segmented-btn ${uiState.notesMode === 'cb' ? 'active' : ''}">Concours Blancs (${appState.concoursBlancs.length})</button>
+            </div>
+          </div>
+
+          ${uiState.notesMode === 'cc' ? renderContinuousGradesView() : renderConcoursBlancsView()}
+        </div>
+      `;
+    }
+
+    function renderContinuousGradesView() {
+      const sem = uiState.notesSemester;
+      const genAvg = computeGeneralAverage(sem);
+      const filteredGrades = appState.grades
+        .filter(g => (sem === 'ALL' || g.semester === sem) && (uiState.notesSubjectFilter === 'all' || g.subjectId === uiState.notesSubjectFilter))
+        .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      let bestSub = null;
+      let bestAvg = -1;
+      appState.subjects.forEach(s => {
+        const a = computeSubjectAverage(sem, s.id);
+        if (a !== null && a > bestAvg) {
+          bestAvg = a;
+          bestSub = s;
+        }
+      });
+
+      const avgS1 = computeGeneralAverage('S1');
+      const avgS2 = computeGeneralAverage('S2');
+      const deltaS1S2 = (avgS1 !== null && avgS2 !== null) ? (avgS2 - avgS1) : null;
+
+      return `
+        <div class="stack-6">
+          <!-- Sélecteur strict Semestre 1 / Semestre 2 / Annuel -->
+          <div class="surface-card flex-between" style="padding: 14px 16px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <span style="font-size: 12.5px; font-weight: 600;" class="text-sec">Période :</span>
+              <div class="segmented-control">
+                <button onclick="uiState.notesSemester='S1'; renderCurrentTab()" class="segmented-btn ${sem === 'S1' ? 'active' : ''}">Semestre 1</button>
+                <button onclick="uiState.notesSemester='S2'; renderCurrentTab()" class="segmented-btn ${sem === 'S2' ? 'active' : ''}">Semestre 2</button>
+                <button onclick="uiState.notesSemester='ALL'; renderCurrentTab()" class="segmented-btn ${sem === 'ALL' ? 'active' : ''}">Vue Annuelle</button>
+              </div>
+            </div>
+
+            <button onclick="openAddGradeModal()" class="btn-primary" style="font-size: 12px; padding: 8px 14px;">+ Ajouter une note</button>
+          </div>
+
+          <!-- KPIs -->
+          <div class="grid-kpi">
+            <div class="surface-card" style="padding: 16px;">
+              <div style="font-size: 12px;" class="text-mut">Moyenne Générale (${sem === 'ALL' ? 'Année' : sem})</div>
+              <div class="font-mono accent-text" style="font-size: 24px; font-weight: 700; margin-top: 4px;">
+                ${genAvg !== null ? formatFrNum(genAvg) : '—'}<span class="text-mut" style="font-size: 12px;">/20</span>
+              </div>
+              <div style="font-size: 11px; margin-top: 4px;" class="text-sec">Total coeffs MP : ${appState.subjects.reduce((a, b) => a + Number(b.coeff), 0)}</div>
+            </div>
+
+            <div class="surface-card" style="padding: 16px;">
+              <div style="font-size: 12px;" class="text-mut">Meilleure matière</div>
+              <div style="font-size: 17px; font-weight: 700; margin-top: 6px;" class="truncate">${bestSub ? escapeHTML(bestSub.short) : '—'}</div>
+              <div class="font-mono" style="font-size: 12px; color: #10B981; margin-top: 4px;">${bestAvg >= 0 ? formatFrNum(bestAvg) + '/20' : 'Aucune note'}</div>
+            </div>
+
+            <div class="surface-card" style="padding: 16px;">
+              <div style="font-size: 12px;" class="text-mut">Évolution S1 → S2</div>
+              <div class="font-mono" style="font-size: 24px; font-weight: 700; margin-top: 4px; color: ${deltaS1S2 !== null ? (deltaS1S2 >= 0 ? '#10B981' : '#F43F5E') : 'inherit'};">
+                ${deltaS1S2 !== null ? (deltaS1S2 >= 0 ? '+' : '') + formatFrNum(deltaS1S2) : '—'}
+              </div>
+              <div style="font-size: 11px; margin-top: 4px;" class="text-mut">pts de moyenne générale</div>
+            </div>
+
+            <div class="surface-card" style="padding: 16px;">
+              <div style="font-size: 12px;" class="text-mut">Évaluations (${sem === 'ALL' ? 'Année' : sem})</div>
+              <div class="font-mono" style="font-size: 24px; font-weight: 700; margin-top: 4px;">
+                ${appState.grades.filter(g => sem === 'ALL' || g.semester === sem).length}
+              </div>
+              <div style="font-size: 11px; margin-top: 4px;" class="text-mut">DS, Colles & DM saisis</div>
+            </div>
+          </div>
+
+          <!-- Graphique d'évolution SVG -->
+          <div class="surface-card stack-3" style="padding: 20px;">
+            <div class="flex-between" style="flex-wrap: wrap;">
+              <div>
+                <h2 style="margin: 0; font-size: 14px; font-weight: 700;">Courbe de progression des notes</h2>
+                <div style="font-size: 12px;" class="text-mut">Cliquez sur un point pour inspecter le détail de l'évaluation</div>
+              </div>
+              <select onchange="uiState.notesSubjectFilter=this.value; renderCurrentTab()" class="input-field" style="width: auto; font-weight: 600;">
+                <option value="all" ${uiState.notesSubjectFilter === 'all' ? 'selected' : ''}>Toutes les matières</option>
+                ${appState.subjects.map(s => `<option value="${s.id}" ${uiState.notesSubjectFilter === s.id ? 'selected' : ''}>${escapeHTML(s.name)}</option>`).join('')}
+              </select>
+            </div>
+            ${renderEvolutionLineChart(sem, uiState.notesSubjectFilter)}
+          </div>
+
+          <!-- Moyennes par matière -->
+          <div class="grid-3">
+            ${appState.subjects.map(sub => {
+              const avg = computeSubjectAverage(sem, sub.id);
+              const count = appState.grades.filter(g => (sem === 'ALL' || g.semester === sem) && g.subjectId === sub.id).length;
+              return `
+                <div class="surface-card stack-3" style="padding: 16px;">
+                  <div class="flex-between">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                      <span style="width: 10px; height: 10px; border-radius: 99px; background-color: ${sub.color}; display: inline-block;"></span>
+                      <span style="font-weight: 700; font-size: 13.5px;">${escapeHTML(sub.name)}</span>
+                    </div>
+                    <span class="surface-subtle font-mono text-sec" style="font-size: 11px; padding: 2px 8px;">Coeff. ${sub.coeff}</span>
+                  </div>
+                  <div class="flex-between" style="align-items: baseline;">
+                    <div class="font-mono" style="font-size: 24px; font-weight: 700; color: ${sub.color};">
+                      ${avg !== null ? formatFrNum(avg) : '—'}<span class="text-mut" style="font-size: 12px;">/20</span>
+                    </div>
+                    <span style="font-size: 12px;" class="text-mut">${count} note${count > 1 ? 's' : ''}</span>
+                  </div>
+                  <div class="progress-track">
+                    <div class="progress-fill" style="width: ${avg !== null ? Math.min(100, (avg / 20) * 100) : 0}%; background-color: ${sub.color};"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Liste détaillée des notes -->
+          <div class="surface-card stack-3" style="padding: 20px;">
+            <h3 style="margin: 0; font-size: 14px; font-weight: 700;">Détail des évaluations (${sem === 'ALL' ? 'S1 & S2' : sem})</h3>
+            ${filteredGrades.length ? `
+            <div>
+              ${filteredGrades.map((g, idx) => {
+                const sub = getSubject(g.subjectId);
+                return `
+                  <div class="flex-between" style="padding: 11px 0; ${idx > 0 ? 'border-top: 1px solid var(--border-color);' : ''}">
+                    <div style="display: flex; align-items: center; gap: 11px; min-width: 0;">
+                      <span class="badge font-mono" style="background-color: ${sub.color}22; color: ${sub.color}; flex-shrink: 0;">
+                        ${escapeHTML(sub.short)}
+                      </span>
+                      <div style="min-width: 0;">
+                        <div style="font-size: 13px; font-weight: 600;" class="truncate">${escapeHTML(g.title)}</div>
+                        <div class="font-mono text-mut" style="font-size: 11px;">${g.semester} • ${escapeHTML(g.type)} • Coeff. note ${g.weight} • ${escapeHTML(g.date)}</div>
+                      </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 12px; flex-shrink: 0;">
+                      <span class="font-mono" style="font-size: 15px; font-weight: 700;">${formatFrNum(g.score, 1)}<span class="text-mut" style="font-size: 11px;">/${g.max}</span></span>
+                      <button onclick="deleteGrade('${g.id}')" class="text-mut" style="font-size: 12px;" title="Supprimer">✕</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            ` : `<p style="font-size: 12px; text-align: center; padding: 16px 0;" class="text-mut">Aucune note enregistrée pour ce filtre.</p>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderEvolutionLineChart(sem, subjectFilter) {
+      const items = appState.grades
+        .filter(g => (sem === 'ALL' || g.semester === sem) && (subjectFilter === 'all' || g.subjectId === subjectFilter))
+        .sort((a, b) => new Date(a.date) - new Date(b.date));
+
+      if (items.length < 2) {
+        return `<div class="surface-subtle text-mut" style="font-size: 12px; padding: 28px; text-align: center;">Ajoutez au moins 2 évaluations pour afficher la courbe d'évolution.</div>`;
+      }
+
+      const W = 720, H = 220, padL = 36, padR = 20, padT = 18, padB = 30;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const points = items.map((g, idx) => {
+        const val = (Number(g.score) / (Number(g.max) || 20)) * 20;
+        const x = padL + (idx / (items.length - 1)) * plotW;
+        const y = padT + plotH - (val / 20) * plotH;
+        const sub = getSubject(g.subjectId);
+        return { x, y, val, g, sub };
+      });
+
+      const polyPoints = points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      const areaPoints = `${points[0].x.toFixed(1)},${padT + plotH} ${polyPoints} ${points[points.length - 1].x.toFixed(1)},${padT + plotH}`;
+      const strokeColor = subjectFilter !== 'all' ? getSubject(subjectFilter).color : 'var(--accent)';
+
+      return `
+        <div class="stack-2">
+          <div id="line-chart-tooltip" class="font-mono text-sec" style="font-size: 12px; min-height: 20px;">
+            Dernière note : <strong class="text-main">${escapeHTML(points[points.length - 1].g.title)}</strong> (${formatFrNum(points[points.length - 1].val, 1)}/20)
+          </div>
+          <div style="width: 100%; overflow: hidden;">
+            <svg viewBox="0 0 ${W} ${H}" style="width: 100%; height: auto; display: block; user-select: none;">
+              <defs>
+                <linearGradient id="gradeAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.28" />
+                  <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.0" />
+                </linearGradient>
+              </defs>
+
+              ${[0, 5, 10, 15, 20].map(v => {
+                const y = padT + plotH - (v / 20) * plotH;
+                return `
+                  <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="currentColor" stroke-opacity="${v === 10 ? '0.24' : '0.1'}" stroke-dasharray="${v === 10 ? '4 4' : '0'}" />
+                  <text x="${padL - 8}" y="${y + 3}" text-anchor="end" font-size="10" font-family="monospace" fill="currentColor" opacity="0.55">${v}</text>
+                `;
+              }).join('')}
+
+              <polygon points="${areaPoints}" fill="url(#gradeAreaGrad)" />
+              <polyline fill="none" stroke="${strokeColor}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points="${polyPoints}" />
+
+              ${points.map((p, i) => `
+                <g style="cursor: pointer;" onclick="document.getElementById('line-chart-tooltip').innerHTML = '${escapeHTML(p.sub.short)} • <strong>${escapeHTML(p.g.title)}</strong> : ${formatFrNum(p.val, 1)}/20 (${p.g.date})'">
+                  <circle cx="${p.x}" cy="${p.y}" r="11" fill="transparent" />
+                  <circle cx="${p.x}" cy="${p.y}" r="4.5" fill="${p.sub.color}" stroke="#0B0D11" stroke-width="1.5" />
+                  ${(i === 0 || i === points.length - 1 || i % Math.ceil(points.length / 5) === 0) ? `
+                    <text x="${p.x}" y="${H - 8}" text-anchor="middle" font-size="9" font-family="monospace" fill="currentColor" opacity="0.55">${p.g.date.slice(5)}</text>
+                  ` : ''}
+                </g>
+              `).join('')}
+            </svg>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderConcoursBlancsView() {
+      const cbs = appState.concoursBlancs;
+      if (!cbs.length) {
+        return `
+          <div class="surface-card stack-3" style="padding: 32px; text-align: center;">
+            <p style="font-size: 13.5px;" class="text-sec">Aucun Concours Blanc enregistré.</p>
+            <div><button onclick="openAddCbModal()" class="btn-primary">+ Ajouter un Concours Blanc</button></div>
+          </div>
+        `;
+      }
+
+      const activeCb = cbs.find(c => c.id === uiState.selectedCbId) || cbs[cbs.length - 1];
+      const activeIdx = cbs.findIndex(c => c.id === activeCb.id);
+      const prevCb = activeIdx > 0 ? cbs[activeIdx - 1] : null;
+
+      const stats = computeConcoursBlancStats(activeCb);
+      const prevStats = prevCb ? computeConcoursBlancStats(prevCb) : null;
+      const avgDelta = prevStats ? (stats.studentAvg - prevStats.studentAvg) : null;
+      const rankDelta = prevCb ? (prevCb.overallRank - activeCb.overallRank) : null;
+
+      return `
+        <div class="stack-6">
+          <div class="surface-card flex-between" style="padding: 14px 16px; flex-wrap: wrap;">
+            <div class="flex-wrap-gap">
+              ${cbs.map(cb => `
+                <button onclick="uiState.selectedCbId='${cb.id}'; renderCurrentTab()" class="segmented-btn ${cb.id === activeCb.id ? 'active' : 'surface-subtle'}">
+                  ${escapeHTML(cb.name)}
+                </button>
+              `).join('')}
+            </div>
+            <button onclick="openAddCbModal()" class="btn-primary" style="font-size: 12px; padding: 8px 14px;">+ Ajouter un Concours Blanc</button>
+          </div>
+
+          <div class="grid-kpi">
+            <div class="surface-card" style="padding: 16px;">
+              <div style="font-size: 12px;" class="text-mut">Moyenne Concours Blanc</div>
+              <div class="font-mono accent-text" style="font-size: 24px; font-weight: 700; margin-top: 4px;">
+                ${formatFrNum(stats.studentAvg)}<span class="text-mut" style="font-size: 12px;">/20</span>
+              </div>
+              <div class="font-mono" style="font-size: 11px; margin-top: 4px; color: ${avgDelta !== null ? (avgDelta >= 0 ? '#10B981' : '#F43F5E') : 'var(--text-muted)'};">
+                ${avgDelta !== null ? `${avgDelta >= 0 ? '+' : ''}${formatFrNum(avgDelta)} pts vs CB préc.` : 'Session de référence'}
+              </div>
+            </div>
+
+            <div class="surface-card" style="padding: 16px;">
+              <div style="font-size: 12px;" class="text-mut">Classement Général</div>
+              <div class="font-mono" style="font-size: 24px; font-weight: 700; margin-top: 4px;">
+                ${activeCb.overallRank}<sup style="font-size: 11px;">e</sup> <span class="text-mut" style="font-size: 13px; font-weight: 400;">/ ${activeCb.totalStudents}</span>
+              </div>
+              <div class="font-mono" style="font-size: 11px; margin-top: 4px; color: ${rankDelta !== null ? (rankDelta >= 0 ? '#10B981' : '#F43F5E') : 'var(--text-muted)'};">
+                ${rankDelta !== null ? (rankDelta > 0 ? `+${rankDelta} places gagnées` : rankDelta === 0 ? 'Rang maintenu' : `${rankDelta} places`) : `Top ${Math.round((activeCb.overallRank / activeCb.totalStudents) * 100)}% de la classe`}
+              </div>
+            </div>
+
+            <div class="surface-card" style="padding: 16px;">
+              <div style="font-size: 12px;" class="text-mut">Écart / Moyenne Classe</div>
+              <div class="font-mono" style="font-size: 24px; font-weight: 700; margin-top: 4px; color: ${stats.spread >= 0 ? '#10B981' : '#F43F5E'};">
+                ${stats.spread >= 0 ? '+' : ''}${formatFrNum(stats.spread)} <span style="font-size: 12px; font-weight: 400;">pts</span>
+              </div>
+              <div class="font-mono text-mut" style="font-size: 11px; margin-top: 4px;">Moy. classe : ${formatFrNum(stats.classAvg)}/20</div>
+            </div>
+
+            <div class="surface-card" style="padding: 16px;">
+              <div style="font-size: 12px;" class="text-mut">Date de session</div>
+              <div class="font-mono" style="font-size: 18px; font-weight: 700; margin-top: 6px;">${escapeHTML(activeCb.date)}</div>
+              <div style="font-size: 11px; margin-top: 4px;" class="text-sec">Hors contrôle continu</div>
+            </div>
+          </div>
+
+          <div class="grid-cb-layout">
+            <!-- Graphique Radar SVG -->
+            <div class="surface-card stack-3" style="padding: 20px; display: flex; flex-direction: column; justify-content: space-between;">
+              <div>
+                <h3 style="margin: 0; font-size: 14px; font-weight: 700;">Profil Radar par Matière</h3>
+                <div style="font-size: 12px; margin-top: 2px;" class="text-mut">Comparaison note obtenue vs moyenne de classe</div>
+              </div>
+              <div style="display: flex; align-items: center; justify-content: center; padding: 8px 0;">
+                ${renderRadarChart(activeCb)}
+              </div>
+              <div style="display: flex; align-items: center; justify-content: center; gap: 18px; font-size: 12px;">
+                <span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600;">
+                  <span class="accent-bg" style="width: 11px; height: 11px; border-radius: 3px; display: inline-block;"></span> Mes notes
+                </span>
+                <span style="display: inline-flex; align-items: center; gap: 6px;" class="text-sec">
+                  <span style="width: 11px; height: 11px; border-radius: 3px; border: 1.5px dashed #94A3B8; display: inline-block;"></span> Moy. classe
+                </span>
+              </div>
+            </div>
+
+            <!-- Tableau détaillé -->
+            <div class="surface-card stack-4" style="padding: 20px;">
+              <div class="flex-between">
+                <h3 style="margin: 0; font-size: 14px; font-weight: 700;">Détail des épreuves — ${escapeHTML(activeCb.name)}</h3>
+                ${cbs.length > 1 ? `<button onclick="deleteCb('${activeCb.id}')" class="text-mut" style="font-size: 12px;">Supprimer</button>` : ''}
+              </div>
+
+              <div style="overflow-x: auto;">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Matière</th>
+                      <th style="text-align: right;">Coeff</th>
+                      <th style="text-align: right;">Note</th>
+                      <th style="text-align: right;">Classe</th>
+                      <th style="text-align: right;">Écart</th>
+                      <th style="text-align: right;">Rang</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${activeCb.results.map(r => {
+                      const sub = getSubject(r.subjectId);
+                      const diff = Number(r.score) - Number(r.classAvg);
+                      return `
+                        <tr>
+                          <td style="font-weight: 600;">
+                            <span style="display: inline-block; width: 8px; height: 8px; border-radius: 99px; background-color: ${sub.color}; margin-right: 6px;"></span>
+                            ${escapeHTML(sub.name)}
+                          </td>
+                          <td class="font-mono text-mut" style="text-align: right; font-size: 12px;">${sub.coeff}</td>
+                          <td class="font-mono" style="text-align: right; font-weight: 700;">${formatFrNum(r.score, 1)}</td>
+                          <td class="font-mono text-sec" style="text-align: right;">${formatFrNum(r.classAvg, 1)}</td>
+                          <td class="font-mono" style="text-align: right; font-weight: 700; color: ${diff >= 0 ? '#10B981' : '#F43F5E'};">
+                            ${diff >= 0 ? '+' : ''}${formatFrNum(diff, 1)}
+                          </td>
+                          <td class="font-mono" style="text-align: right; font-weight: 600;">${r.rank}<sup>e</sup>/${activeCb.totalStudents}</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+
+              ${cbs.length > 1 ? `
+              <div class="surface-subtle stack-2" style="padding: 14px;">
+                <div style="font-size: 12px; font-weight: 700;">Comparatif inter-Concours Blancs</div>
+                <div class="grid-2" style="gap: 8px;">
+                  ${cbs.map(cb => {
+                    const st = computeConcoursBlancStats(cb);
+                    return `
+                      <div class="surface-card flex-between" style="padding: 8px 12px; border-radius: 10px; font-size: 12px;">
+                        <span style="font-weight: 600;" class="truncate">${escapeHTML(cb.name)}</span>
+                        <span class="font-mono" style="font-weight: 700; flex-shrink: 0;">${formatFrNum(st.studentAvg)}/20 • ${cb.overallRank}<sup>e</sup></span>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRadarChart(cb) {
+      const results = cb.results;
+      const n = results.length;
+      if (n < 3) return `<p class="text-mut" style="font-size: 12px;">Minimum 3 matières requises.</p>`;
+
+      const size = 280, cx = 140, cy = 140, maxR = 92;
+      const angleStep = (Math.PI * 2) / n;
+
+      function getCoord(idx, value20) {
+        const angle = -Math.PI / 2 + idx * angleStep;
+        const r = (Math.max(0, Math.min(20, value20)) / 20) * maxR;
+        return { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) };
+      }
+
+      const studentPts = results.map((r, i) => getCoord(i, r.score));
+      const classPts = results.map((r, i) => getCoord(i, r.classAvg));
+      const studentPoly = studentPts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      const classPoly = classPts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+
+      return `
+        <svg viewBox="0 0 ${size} ${size}" style="width: 100%; max-width: 280px; height: auto; user-select: none;">
+          ${[5, 10, 15, 20].map(ringVal => {
+            const ringPts = results.map((_, i) => {
+              const c = getCoord(i, ringVal);
+              return `${c.x.toFixed(1)},${c.y.toFixed(1)}`;
+            }).join(' ');
+            return `<polygon points="${ringPts}" fill="none" stroke="currentColor" stroke-opacity="0.14" stroke-width="1" />`;
+          }).join('')}
+
+          ${results.map((r, i) => {
+            const outer = getCoord(i, 20);
+            const labelPos = getCoord(i, 23.8);
+            const sub = getSubject(r.subjectId);
+            return `
+              <line x1="${cx}" y1="${cy}" x2="${outer.x.toFixed(1)}" y2="${outer.y.toFixed(1)}" stroke="currentColor" stroke-opacity="0.14" stroke-width="1" />
+              <text x="${labelPos.x.toFixed(1)}" y="${labelPos.y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="10.5" font-weight="600" fill="currentColor">
+                ${escapeHTML(sub.short)}
+              </text>
+            `;
+          }).join('')}
+
+          <polygon points="${classPoly}" fill="none" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="4 3" />
+          <polygon points="${studentPoly}" fill="var(--accent)" fill-opacity="0.25" stroke="var(--accent)" stroke-width="2.4" />
+          ${studentPts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.8" fill="var(--accent)" />`).join('')}
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // 9. VUE D : NUTRITION & VITAMINES (ÉNERGIE PRÉPA)
+    // =========================================================================
+    function getVitaminDefinitions() {
+      return [
+        { key: 'vitD', label: 'Vitamine D', role: 'Immunité & tonus hivernal', color: '#F59E0B' },
+        { key: 'vitC', label: 'Vitamine C', role: 'Anti-fatigue & absorption fer', color: '#FB923C' },
+        { key: 'vitB', label: 'Vitamines B', role: 'Synthèse neurotransmetteurs', color: '#6366F1' },
+        { key: 'magnesium', label: 'Magnésium', role: 'Gestion du stress & sommeil', color: '#10B981' },
+        { key: 'omega3', label: 'Oméga-3 (EPA/DHA)', role: 'Mémoire & plasticité synaptique', color: '#0EA5E9' },
+        { key: 'fer', label: 'Fer', role: 'Oxygénation cérébrale & vigilance', color: '#EC4899' }
+      ];
+    }
+
+    function renderNutritionView() {
+      const energyScore = computeEnergyScore();
+      const daysShort = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+      const daysFull = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+      const selDay = appState.nutrition.selectedDay || 0;
+      const dayMeals = appState.nutrition.meals[selDay] || { petitDej: '', dejeuner: '', diner: '', collation: '' };
+
+      const energyVerdict = energyScore >= 80
+        ? 'Excellente régularité physiologique : ton cerveau dispose des apports optimaux pour encaisser la charge de travail MP.'
+        : energyScore >= 55
+        ? 'Bon équilibre global : pense à maintenir ton hydratation à 2,5 L et à cocher tes micronutriments.'
+        : 'Vigilance fatigue : renforce ton hydratation et tes apports en magnésium/vitamines pour éviter le coup de barre.';
+
+      return `
+        <div class="stack-6 animate-view">
+          <div>
+            <h1 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em;">Énergie Prépa — Nutrition & Vitamines</h1>
+            <p style="margin: 3px 0 0; font-size: 13px;" class="text-sec">Suivi simple de l'hydratation, des 6 micronutriments clés et des repas de la semaine.</p>
+          </div>
+
+          <div class="grid-energy-top">
+            <!-- Score d'Énergie Hebdomadaire -->
+            <div class="surface-card stack-4" style="padding: 20px; display: flex; flex-direction: column; justify-content: space-between;">
+              <div class="flex-between" style="align-items: flex-start;">
+                <div>
+                  <span class="accent-text" style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;">Bilan Hebdomadaire</span>
+                  <h2 style="margin: 4px 0 6px; font-size: 18px; font-weight: 700;">Score d'Énergie Prépa</h2>
+                  <p style="margin: 0; font-size: 12.5px;" class="text-sec">${escapeHTML(energyVerdict)}</p>
+                </div>
+                <div class="accent-bg-soft" style="width: 76px; height: 76px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0;">
+                  <span class="font-mono" style="font-size: 24px; font-weight: 700; line-height: 1;">${energyScore}</span>
+                  <span class="font-mono" style="font-size: 10px; opacity: 0.8; margin-top: 2px;">/ 100</span>
+                </div>
+              </div>
+              <div class="progress-track" style="height: 10px;">
+                <div class="progress-fill" style="width: ${energyScore}%; background-color: var(--accent);"></div>
+              </div>
+            </div>
+
+            <!-- Hydratation Quotidienne -->
+            <div class="surface-card stack-4" style="padding: 20px; display: flex; flex-direction: column; justify-content: space-between;">
+              <div class="flex-between">
+                <div>
+                  <h2 style="margin: 0; font-size: 14px; font-weight: 700;">Hydratation Quotidienne</h2>
+                  <div style="font-size: 12px;" class="text-mut">Objectif : ${(appState.nutrition.hydrationGoalMl / 1000).toFixed(1).replace('.', ',')} L / jour</div>
+                </div>
+                <span class="font-mono" style="font-size: 20px; font-weight: 700; color: #38BDF8;">${(appState.nutrition.hydrationMl / 1000).toFixed(2).replace('.', ',')} L</span>
+              </div>
+
+              <div style="display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px;">
+                ${Array.from({ length: 10 }).map((_, i) => {
+                  const filled = appState.nutrition.hydrationMl >= (i + 1) * 250;
+                  return `<div style="height: 28px; border-radius: 7px; background-color: ${filled ? '#0EA5E9' : 'var(--bg-subtle)'}; border: 1px solid var(--border-color); transition: background-color 0.2s;"></div>`;
+                }).join('')}
+              </div>
+
+              <div style="display: flex; gap: 8px;">
+                <button onclick="adjustHydration(-250)" class="btn-secondary font-mono" style="flex: 1; font-size: 12px;">- 250 mL</button>
+                <button onclick="adjustHydration(250)" class="font-mono" style="flex: 1; padding: 9px 12px; border-radius: 12px; background: #0EA5E9; color: #fff; font-size: 12px; font-weight: 700;">+ 250 mL (1 verre)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Vitamines & Micronutriments (7 jours) -->
+          <div class="surface-card stack-4" style="padding: 20px;">
+            <div>
+              <h2 style="margin: 0; font-size: 14px; font-weight: 700;">Vitamines & Micronutriments de la Semaine</h2>
+              <div style="font-size: 12px;" class="text-mut">Cochez chaque prise quotidienne (Lundi à Dimanche)</div>
+            </div>
+
+            <div class="grid-2">
+              ${getVitaminDefinitions().map(v => {
+                const arr = appState.nutrition.vitamins[v.key] || [false, false, false, false, false, false, false];
+                const count = arr.filter(Boolean).length;
+                return `
+                  <div class="surface-subtle stack-3" style="padding: 15px;">
+                    <div class="flex-between">
+                      <div>
+                        <div style="font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                          <span style="width: 10px; height: 10px; border-radius: 99px; background-color: ${v.color}; display: inline-block;"></span>
+                          <span>${v.label}</span>
+                        </div>
+                        <div style="font-size: 11.5px; margin-top: 2px;" class="text-mut">${v.role}</div>
+                      </div>
+                      <span class="font-mono" style="font-size: 12px; font-weight: 700; color: ${v.color};">${count}/7 j</span>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px;">
+                      ${daysShort.map((dLabel, dIdx) => {
+                        const isChecked = Boolean(arr[dIdx]);
+                        return `
+                          <button onclick="toggleVitaminDay('${v.key}', ${dIdx})" class="font-mono ${isChecked ? '' : 'surface-card text-sec'}" style="padding: 7px 2px; border-radius: 8px; font-size: 11px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px; ${isChecked ? `background-color: ${v.color}; color: #ffffff; border: 1px solid transparent;` : ''}">
+                            <span>${dLabel}</span>
+                            <span>${isChecked ? '✓' : '·'}</span>
+                          </button>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Journal des Repas -->
+          <div class="surface-card stack-4" style="padding: 20px;">
+            <div class="flex-between" style="flex-wrap: wrap;">
+              <div>
+                <h2 style="margin: 0; font-size: 14px; font-weight: 700;">Journal des Repas — ${daysFull[selDay]}</h2>
+                <div style="font-size: 12px;" class="text-mut">Suivi équilibré sans pesée ni calcul de calories</div>
+              </div>
+              <div style="display: flex; gap: 5px; overflow-x: auto;">
+                ${daysShort.map((dLabel, idx) => `
+                  <button onclick="appState.nutrition.selectedDay=${idx}; saveState(); renderCurrentTab();" class="segmented-btn ${selDay === idx ? 'active' : 'surface-subtle'}">
+                    ${dLabel}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="stack-2" style="gap: 5px;">
+                <label style="font-size: 12px; font-weight: 600;" class="text-sec">☀️ Petit-déjeuner</label>
+                <input type="text" value="${escapeHTML(dayMeals.petitDej || '')}" onchange="updateMealField(${selDay}, 'petitDej', this.value)" placeholder="Ex: Flocons d'avoine, œufs, fruit..." class="input-field" />
+              </div>
+              <div class="stack-2" style="gap: 5px;">
+                <label style="font-size: 12px; font-weight: 600;" class="text-sec">🥗 Déjeuner</label>
+                <input type="text" value="${escapeHTML(dayMeals.dejeuner || '')}" onchange="updateMealField(${selDay}, 'dejeuner', this.value)" placeholder="Ex: Poulet, riz complet, légumes..." class="input-field" />
+              </div>
+              <div class="stack-2" style="gap: 5px;">
+                <label style="font-size: 12px; font-weight: 600;" class="text-sec">🌙 Dîner</label>
+                <input type="text" value="${escapeHTML(dayMeals.diner || '')}" onchange="updateMealField(${selDay}, 'diner', this.value)" placeholder="Ex: Poisson, patate douce, épinards..." class="input-field" />
+              </div>
+              <div class="stack-2" style="gap: 5px;">
+                <label style="font-size: 12px; font-weight: 600;" class="text-sec">🥜 Collations (avant colle / DS)</label>
+                <input type="text" value="${escapeHTML(dayMeals.collation || '')}" onchange="updateMealField(${selDay}, 'collation', this.value)" placeholder="Ex: Amandes, banane, chocolat noir..." class="input-field" />
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function adjustHydration(deltaMl) {
+      appState.nutrition.hydrationMl = Math.max(0, Math.min(5000, (appState.nutrition.hydrationMl || 0) + deltaMl));
+      saveState();
+      renderCurrentTab();
+    }
+
+    function toggleVitaminDay(vitKey, dayIdx) {
+      if (!appState.nutrition.vitamins[vitKey]) {
+        appState.nutrition.vitamins[vitKey] = [false, false, false, false, false, false, false];
+      }
+      appState.nutrition.vitamins[vitKey][dayIdx] = !appState.nutrition.vitamins[vitKey][dayIdx];
+      saveState();
+      renderCurrentTab();
+    }
+
+    function updateMealField(dayIdx, field, val) {
+      if (!appState.nutrition.meals[dayIdx]) {
+        appState.nutrition.meals[dayIdx] = { petitDej: '', dejeuner: '', diner: '', collation: '' };
+      }
+      appState.nutrition.meals[dayIdx][field] = val.trim();
+      saveState();
+      showToast('Repas enregistré', 'info');
+    }
+
+    // =========================================================================
+    // 10. VUE E : PARAMÈTRES, COEFFICIENTS MP & EXPORT/IMPORT JSON
+    // =========================================================================
+    function renderSettingsView() {
+      const accents = [
+        { name: 'Indigo', hex: '#6366F1' },
+        { name: 'Émeraude', hex: '#10B981' },
+        { name: 'Bleu Ciel', hex: '#0EA5E9' },
+        { name: 'Ambre', hex: '#F59E0B' },
+        { name: 'Rose', hex: '#F43F5E' },
+        { name: 'Violet', hex: '#8B5CF6' }
+      ];
+
+      const widgetDefs = [
+        { key: 'countdown', label: 'Compte à rebours DS & Concours Blanc' },
+        { key: 'nextColle', label: 'Carte Prochaine Colle' },
+        { key: 'todaySchedule', label: 'Programme du jour (Semaine A/B)' },
+        { key: 'hydrationVitamins', label: 'Jauge rapide Hydratation & Vitamines' },
+        { key: 'lockinWeekly', label: 'Répartition Focus Lock-in de la semaine' }
+      ];
+
+      return `
+        <div class="stack-6 animate-view" style="max-width: 840px;">
+          <div>
+            <h1 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em;">Paramètres & Personnalisation</h1>
+            <p style="margin: 3px 0 0; font-size: 13px;" class="text-sec">Adapte l'interface, les coefficients MP (2026-2027) et sauvegarde tes données hors-ligne.</p>
+          </div>
+
+          <!-- Profil & Thème -->
+          <div class="surface-card stack-4" style="padding: 20px;">
+            <h2 style="margin: 0; font-size: 14px; font-weight: 700;">Apparence & Profil</h2>
+
+            <div class="grid-2">
+              <div class="stack-2" style="gap: 5px;">
+                <label style="font-size: 12px; font-weight: 600;" class="text-sec">Prénom & Nom</label>
+                <input type="text" value="${escapeHTML(appState.settings.studentName)}" onchange="appState.settings.studentName=this.value; saveState(); applyThemeAndAccent();" class="input-field" />
+              </div>
+              <div class="stack-2" style="gap: 5px;">
+                <label style="font-size: 12px; font-weight: 600;" class="text-sec">Classe & Établissement</label>
+                <input type="text" value="${escapeHTML(appState.settings.className)}" onchange="appState.settings.className=this.value; saveState(); applyThemeAndAccent();" class="input-field" />
+              </div>
+            </div>
+
+            <div class="flex-between" style="padding-top: 12px; border-top: 1px solid var(--border-color); flex-wrap: wrap;">
+              <div>
+                <div style="font-size: 13px; font-weight: 600;">Thème d'affichage</div>
+                <div style="font-size: 12px;" class="text-mut">Mode sombre reposant (#0B0D11) pour le travail nocturne</div>
+              </div>
+              <div class="segmented-control">
+                <button onclick="appState.settings.theme='dark'; saveState(); applyThemeAndAccent(); renderCurrentTab();" class="segmented-btn ${appState.settings.theme === 'dark' ? 'active' : ''}">🌙 Sombre</button>
+                <button onclick="appState.settings.theme='light'; saveState(); applyThemeAndAccent(); renderCurrentTab();" class="segmented-btn ${appState.settings.theme === 'light' ? 'active' : ''}">☀️ Clair</button>
+              </div>
+            </div>
+
+            <div class="stack-2" style="padding-top: 12px; border-top: 1px solid var(--border-color);">
+              <div style="font-size: 13px; font-weight: 600;">Couleur d'accentuation</div>
+              <div class="flex-wrap-gap">
+                ${accents.map(a => `
+                  <button onclick="setAccentColor('${a.hex}')" class="surface-subtle" style="padding: 7px 12px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; border: 1.5px solid ${appState.settings.accent.toLowerCase() === a.hex.toLowerCase() ? 'var(--accent)' : 'var(--border-color)'};">
+                    <span style="width: 13px; height: 13px; border-radius: 99px; background-color: ${a.hex};"></span>
+                    <span>${a.name}</span>
+                  </button>
+                `).join('')}
+                <label class="surface-subtle" style="padding: 5px 12px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; cursor: pointer;">
+                  <input type="color" value="${appState.settings.accent}" onchange="setAccentColor(this.value)" style="width: 22px; height: 22px; border: 0; background: transparent; cursor: pointer;" />
+                  <span>Couleur libre</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Widgets Accueil -->
+          <div class="surface-card stack-3" style="padding: 20px;">
+            <h2 style="margin: 0; font-size: 14px; font-weight: 700;">Widgets du Tableau de bord</h2>
+            <div>
+              ${widgetDefs.map((wd, idx) => {
+                const enabled = Boolean(appState.settings.widgets[wd.key]);
+                return `
+                  <div class="flex-between" style="padding: 11px 0; ${idx > 0 ? 'border-top: 1px solid var(--border-color);' : ''}">
+                    <span style="font-size: 13px; font-weight: 500;">${wd.label}</span>
+                    <button onclick="toggleDashboardWidget('${wd.key}')" class="${enabled ? 'accent-bg' : ''}" style="width: 44px; height: 24px; border-radius: 99px; padding: 2px; background-color: ${enabled ? 'var(--accent)' : 'rgba(148,163,184,0.35)'}; transition: background-color 0.2s;">
+                      <div style="width: 20px; height: 20px; border-radius: 99px; background: #fff; transform: translateX(${enabled ? '20px' : '0px'}); transition: transform 0.2s;"></div>
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Matières & Coefficients MP -->
+          <div class="surface-card stack-4" style="padding: 20px;">
+            <div class="flex-between" style="flex-wrap: wrap;">
+              <div>
+                <h2 style="margin: 0; font-size: 14px; font-weight: 700;">Matières & Coefficients (Filière MP)</h2>
+                <div style="font-size: 12px;" class="text-mut">Ajuste les coefficients selon la banque de concours (X-ENS, Centrale, Mines-Ponts, CCINP)</div>
+              </div>
+              <button onclick="openAddSubjectModal()" class="btn-primary" style="font-size: 12px; padding: 7px 12px;">+ Matière</button>
+            </div>
+
+            <div class="stack-2">
+              ${appState.subjects.map(sub => `
+                <div class="surface-subtle flex-between" style="padding: 10px 14px; flex-wrap: wrap;">
+                  <div style="display: flex; align-items: center; gap: 10px;">
+                    <input type="color" value="${sub.color}" onchange="updateSubjectColor('${sub.id}', this.value)" style="width: 24px; height: 24px; border: 0; background: transparent; cursor: pointer;" />
+                    <span style="font-weight: 600; font-size: 13.5px;">${escapeHTML(sub.name)}</span>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <label style="font-size: 12px;" class="text-mut">Coeff.</label>
+                    <input type="number" min="1" max="30" step="0.5" value="${sub.coeff}" onchange="updateSubjectCoeff('${sub.id}', this.value)" class="input-field font-mono" style="width: 68px; text-align: center; font-weight: 700; padding: 6px;" />
+                    ${appState.subjects.length > 1 ? `<button onclick="deleteSubject('${sub.id}')" class="text-mut" style="padding: 4px 6px;" title="Supprimer">✕</button>` : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Sauvegarde JSON -->
+          <div class="surface-card stack-4" style="padding: 20px;">
+            <div>
+              <h2 style="margin: 0; font-size: 14px; font-weight: 700;">Sauvegarde Locale & Portabilité (JSON)</h2>
+              <div style="font-size: 12px; margin-top: 2px;" class="text-mut">100 % hors-ligne via localStorage : exporte ou restaure l'intégralité de tes données à tout moment.</div>
+            </div>
+
+            <div class="flex-wrap-gap">
+              <button onclick="exportDataJSON()" class="btn-primary" style="font-size: 12.5px;">⬇ Exporter sauvegarde (.json)</button>
+              <label class="btn-secondary" style="font-size: 12.5px; cursor: pointer;">
+                ⬆ Importer fichier (.json)
+                <input type="file" accept=".json,application/json" onchange="importDataJSON(event)" style="display: none;" />
+              </label>
+              <button onclick="confirmResetDemoData()" style="padding: 9px 14px; border-radius: 12px; background: rgba(244,63,94,0.14); color: #FB7185; border: 1px solid rgba(244,63,94,0.3); font-size: 12.5px; font-weight: 600;">
+                ↺ Réinitialiser données MP
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function setAccentColor(hex) {
+      appState.settings.accent = hex;
+      saveState();
+      applyThemeAndAccent();
+      renderCurrentTab();
+    }
+
+    function toggleDashboardWidget(key) {
+      appState.settings.widgets[key] = !appState.settings.widgets[key];
+      saveState();
+      renderCurrentTab();
+    }
+
+    function updateSubjectCoeff(id, val) {
+      const sub = appState.subjects.find(s => s.id === id);
+      if (sub) {
+        sub.coeff = Math.max(0.5, Number(val) || 1);
+        saveState();
+        showToast(`Coefficient de ${sub.short} mis à jour (${sub.coeff})`, 'info');
+      }
+    }
+
+    function updateSubjectColor(id, hex) {
+      const sub = appState.subjects.find(s => s.id === id);
+      if (sub) {
+        sub.color = hex;
+        saveState();
+        renderCurrentTab();
+      }
+    }
+
+    function deleteSubject(id) {
+      appState.subjects = appState.subjects.filter(s => s.id !== id);
+      saveState();
+      renderCurrentTab();
+      showToast('Matière supprimée', 'info');
+    }
+
+    function exportDataJSON() {
+      const dataStr = JSON.stringify(appState, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `prepamp-2026-2027-${offsetDateOnly(0)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Sauvegarde JSON téléchargée avec succès');
+    }
+
+    function importDataJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed.settings || !parsed.subjects) throw new Error('Format invalide');
+          appState = parsed;
+          saveState();
+          applyThemeAndAccent();
+          renderCurrentTab();
+          showToast('Données importées et restaurées !');
+        } catch (err) {
+          showToast('Fichier JSON invalide ou corrompu.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmResetDemoData() {
+      openModal(`
+        <div class="stack-4">
+          <h3 style="margin: 0; font-size: 16px; font-weight: 700;">Réinitialiser les données 2026-2027 ?</h3>
+          <p style="margin: 0; font-size: 13px;" class="text-sec">Cette action remplacera tes données actuelles par le jeu complet d'exemple CPGE MP (2026-2027).</p>
+          <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 6px;">
+            <button onclick="closeModal()" class="btn-secondary">Annuler</button>
+            <button onclick="executeResetDemoData()" style="padding: 9px 14px; border-radius: 12px; background: #F43F5E; color: #fff; font-size: 13px; font-weight: 600;">Confirmer</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function executeResetDemoData() {
+      appState = createDefaultData();
+      saveState();
+      applyThemeAndAccent();
+      closeModal();
+      renderCurrentTab();
+      showToast('Données CPGE MP 2026-2027 restaurées');
+    }
+
+    // =========================================================================
+    // 11. MODALES D'AJOUT & ÉDITION
+    // =========================================================================
+    function openModal(html) {
+      const backdrop = document.getElementById('modal-backdrop');
+      document.getElementById('modal-content').innerHTML = html;
+      backdrop.classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.remove('open');
+    }
+
+    function closeModalOnBackdrop(e) {
+      if (e.target.id === 'modal-backdrop') closeModal();
+    }
+
+    function subjectOptionsHTML() {
+      return appState.subjects.map(s => `<option value="${s.id}">${escapeHTML(s.name)}</option>`).join('');
+    }
+
+    function openAddSlotModal() {
+      openModal(`
+        <form onsubmit="submitAddSlot(event)" class="stack-4">
+          <h3 style="margin: 0; font-size: 16px; font-weight: 700;">Ajouter un créneau (Semaine ${appState.settings.activeWeek})</h3>
+          <div class="grid-2">
+            <div>
+              <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Jour</label>
+              <select id="slot-day" class="input-field">
+                <option value="0">Lundi</option>
+                <option value="1">Mardi</option>
+                <option value="2">Mercredi</option>
+                <option value="3">Jeudi</option>
+                <option value="4">Vendredi</option>
+                <option value="5">Samedi</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Type</label>
+              <select id="slot-type" class="input-field">
+                <option value="Perso">Travail perso</option>
+                <option value="Cours">Cours</option>
+                <option value="TD/TP">TD / TP</option>
+                <option value="Colle">Colle</option>
+                <option value="DS">DS</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Début</label>
+              <input id="slot-start" type="time" value="16:30" required class="input-field font-mono" />
+            </div>
+            <div>
+              <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Fin</label>
+              <input id="slot-end" type="time" value="18:30" required class="input-field font-mono" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Matière</label>
+              <select id="slot-subject" class="input-field">${subjectOptionsHTML()}</select>
+            </div>
+            <div>
+              <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Salle / Lieu</label>
+              <input id="slot-room" type="text" placeholder="Ex: Bibliothèque" class="input-field" />
+            </div>
+          </div>
+          <div>
+            <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Intitulé</label>
+            <input id="slot-title" type="text" required placeholder="Ex: Révision séries entières & annales" class="input-field" />
+          </div>
+          <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 6px;">
+            <button type="button" onclick="closeModal()" class="btn-secondary">Annuler</button>
+            <button type="submit" class="btn-primary">Enregistrer</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitAddSlot(e) {
+      e.preventDefault();
+      const week = appState.settings.activeWeek;
+      appState.schedule[week].push({
+        id: 'sl_' + Date.now(),
+        day: Number(document.getElementById('slot-day').value),
+        type: document.getElementById('slot-type').value,
+        start: document.getElementById('slot-start').value,
+        end: document.getElementById('slot-end').value,
+        subjectId: document.getElementById('slot-subject').value,
+        room: document.getElementById('slot-room').value.trim(),
+        title: document.getElementById('slot-title').value.trim()
+      });
+      saveState();
+      closeModal();
+      renderCurrentTab();
+      showToast('Créneau ajouté à l’emploi du temps');
+    }
+
+    function deleteScheduleSlot(id) {
+      const week = appState.settings.activeWeek;
+      appState.schedule[week] = appState.schedule[week].filter(s => s.id !== id);
+      saveState();
+      renderCurrentTab();
+    }
+
+    function openAddReminderModal() {
+      openModal(`
+        <form onsubmit="submitAddReminder(event)" class="stack-4">
+          <h3 style="margin: 0; font-size: 16px; font-weight: 700;">Ajouter un rappel visuel</h3>
+          <div>
+            <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Heure</label>
+            <input id="rem-time" type="time" value="19:00" required class="input-field font-mono" />
+          </div>
+          <div>
+            <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Message de rappel</label>
+            <input id="rem-title" type="text" required placeholder="Ex: Préparer démonstration théorème de Parseval" class="input-field" />
+          </div>
+          <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 6px;">
+            <button type="button" onclick="closeModal()" class="btn-secondary">Annuler</button>
+            <button type="submit" class="btn-primary">Activer</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitAddReminder(e) {
+      e.preventDefault();
+      appState.reminders.unshift({
+        id: 'rem_' + Date.now(),
+        time: document.getElementById('rem-time').value,
+        title: document.getElementById('rem-title').value.trim(),
+        active: true
+      });
+      saveState();
+      closeModal();
+      renderCurrentTab();
+      showToast('Rappel visuel activé');
+    }
+
+    function deleteReminder(id) {
+      appState.reminders = appState.reminders.filter(r => r.id !== id);
+      saveState();
+      renderCurrentTab();
+    }
+
+    function openAddColleModal() {
+      openModal(`
+        <form onsubmit="submitAddColle(event)" class="stack-4">
+          <h3 style="margin: 0; font-size: 16px; font-weight: 700;">Ajouter une Colle</h3>
+          <div class="grid-2">
+            <div>
+              <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Matière</label>
+              <select id="colle-sub" class="input-field">${subjectOptionsHTML()}</select>
+            </div>
+            <div>
+              <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Salle</label>
+              <input id="colle-room" type="text" required placeholder="Ex: Box B02" class="input-field" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Créneau</label>
+              <input id="colle-slot" type="text" required placeholder="Ex: Vendredi • 13h00" class="input-field" />
+            </div>
+            <div>
+              <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Colleur</label>
+              <input id="colle-exam" type="text" required placeholder="Ex: M. Bernard" class="input-field" />
+            </div>
+          </div>
+          <div>
+            <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Programme de colle</label>
+            <textarea id="colle-syl" rows="2" required placeholder="Chapitres et questions de cours au programme..." class="input-field"></textarea>
+          </div>
+          <div>
+            <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Note /20 (optionnel si à venir)</label>
+            <input id="colle-grade" type="number" step="0.5" min="0" max="20" placeholder="Laisser vide si pas encore passée" class="input-field font-mono" />
+          </div>
+          <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 6px;">
+            <button type="button" onclick="closeModal()" class="btn-secondary">Annuler</button>
+            <button type="submit" class="btn-primary">Enregistrer</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitAddColle(e) {
+      e.preventDefault();
+      const rawGrade = document.getElementById('colle-grade').value;
+      const hasGrade = rawGrade !== '';
+      appState.colles.unshift({
+        id: 'c_' + Date.now(),
+        subjectId: document.getElementById('colle-sub').value,
+        room: document.getElementById('colle-room').value.trim(),
+        slot: document.getElementById('colle-slot').value.trim(),
+        examiner: document.getElementById('colle-exam').value.trim(),
+        syllabus: document.getElementById('colle-syl').value.trim(),
+        grade: hasGrade ? Number(rawGrade) : null,
+        status: hasGrade ? 'Notée' : 'À venir',
+        toReview: ''
+      });
+      saveState();
+      closeModal();
+      renderCurrentTab();
+      showToast('Colle ajoutée');
+    }
+
+    function openGradeColleModal(colleId) {
+      openModal(`
+        <form onsubmit="submitGradeColle(event, '${colleId}')" class="stack-4">
+          <h3 style="margin: 0; font-size: 16px; font-weight: 700;">Saisir la note de colle</h3>
+          <div>
+            <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Note obtenue (/20)</label>
+            <input id="colle-quick-grade" type="number" step="0.5" min="0" max="20" required value="15" class="input-field font-mono" style="font-size: 16px; font-weight: 700;" />
+          </div>
+          <label style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer;" class="text-sec">
+            <input id="colle-sync-grades" type="checkbox" checked />
+            <span>Ajouter aussi cette note au Semestre actif (${uiState.notesSemester === 'S2' ? 'S2' : 'S1'})</span>
+          </label>
+          <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 6px;">
+            <button type="button" onclick="closeModal()" class="btn-secondary">Annuler</button>
+            <button type="submit" class="btn-primary">Valider</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitGradeColle(e, colleId) {
+      e.preventDefault();
+      const colle = appState.colles.find(c => c.id === colleId);
+      if (!colle) return;
+      const val = Number(document.getElementById('colle-quick-grade').value);
+      colle.grade = val;
+      colle.status = 'Notée';
+      if (document.getElementById('colle-sync-grades').checked) {
+        appState.grades.push({
+          id: 'g_' + Date.now(),
+          semester: uiState.notesSemester === 'S2' ? 'S2' : 'S1',
+          subjectId: colle.subjectId,
+          type: 'Colle',
+          title: `Colle ${colle.examiner}`,
+          score: val,
+          max: 20,
+          weight: 1,
+          date: offsetDateOnly(0)
+        });
+      }
+      saveState();
+      closeModal();
+      renderCurrentTab();
+      showToast('Note de colle enregistrée');
+    }
+
+    function updateColleReview(id, text) {
+      const c = appState.colles.find(item => item.id === id);
+      if (c) {
+        c.toReview = text;
+        saveState();
+        showToast('Points à retravailler sauvegardés', 'info');
+      }
+    }
+
+    function deleteColle(id) {
+      appState.colles = appState.colles.filter(c => c.id !== id);
+      saveState();
+      renderCurrentTab();
+    }
+
+    function openAddDsModal() {
+      openModal(`
+        <form onsubmit="submitAddDs(event)" class="stack-4">
+          <h3 style="margin: 0; font-size: 16px; font-weight: 700;">Ajouter un Devoir Surveillé / Concours Blanc</h3>
+          <div class="grid-2">
+            <div>
+              <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Matière</label>
+              <select id="ds-sub" class="input-field">${subjectOptionsHTML()}</select>
+            </div>
+            <div>
+              <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Date</label>
+              <input id="ds-date" type="date" value="${offsetDateOnly(10)}" required class="input-field font-mono" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Durée</label>
+              <input id="ds-dur" type="text" value="4h00" required class="input-field font-mono" />
+            </div>
+            <div style="display: flex; align-items: flex-end; padding-bottom: 8px;">
+              <label style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer;">
+                <input id="ds-iscb" type="checkbox" />
+                <span>Concours Blanc</span>
+              </label>
+            </div>
+          </div>
+          <div>
+            <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Titre du DS</label>
+            <input id="ds-title" type="text" required placeholder="Ex: DS n°5 — Électromagnétisme & Optique" class="input-field" />
+          </div>
+          <div>
+            <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Chapitres au programme</label>
+            <textarea id="ds-chap" rows="2" required placeholder="Liste des chapitres révisés..." class="input-field"></textarea>
+          </div>
+          <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 6px;">
+            <button type="button" onclick="closeModal()" class="btn-secondary">Annuler</button>
+            <button type="submit" class="btn-primary">Ajouter</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitAddDs(e) {
+      e.preventDefault();
+      appState.dsList.push({
+        id: 'ds_' + Date.now(),
+        subjectId: document.getElementById('ds-sub').value,
+        date: document.getElementById('ds-date').value + 'T08:00',
+        duration: document.getElementById('ds-dur').value.trim(),
+        isConcoursBlanc: document.getElementById('ds-iscb').checked,
+        title: document.getElementById('ds-title').value.trim(),
+        chapters: document.getElementById('ds-chap').value.trim(),
+        status: 'Non commencé'
+      });
+      saveState();
+      closeModal();
+      renderCurrentTab();
+      showToast('Échéance ajoutée au calendrier');
+    }
+
+    function updateDsStatus(id, status) {
+      const ds = appState.dsList.find(d => d.id === id);
+      if (ds) {
+        ds.status = status;
+        saveState();
+        renderCurrentTab();
+      }
+    }
+
+    function deleteDs(id) {
+      appState.dsList = appState.dsList.filter(d => d.id !== id);
+      saveState();
+      renderCurrentTab();
+    }
+
+    function openAddGradeModal() {
+      const defaultSem = uiState.notesSemester === 'S2' ? 'S2' : 'S1';
+      openModal(`
+        <form onsubmit="submitAddGrade(event)" class="stack-4">
+          <h3 style="margin: 0; font-size: 16px; font-weight: 700;">Ajouter une note (Contrôle Continu)</h3>
+          <div class="grid-2">
+            <div>
+              <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Semestre</label>
+              <select id="grade-sem" class="input-field" style="font-weight: 600;">
+                <option value="S1" ${defaultSem === 'S1' ? 'selected' : ''}>Semestre 1</option>
+                <option value="S2" ${defaultSem === 'S2' ? 'selected' : ''}>Semestre 2</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Matière</label>
+              <select id="grade-sub" class="input-field">${subjectOptionsHTML()}</select>
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+            <div>
+              <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Note (/20)</label>
+              <input id="grade-score" type="number" step="0.1" min="0" max="20" required value="14.5" class="input-field font-mono" style="font-weight: 700;" />
+            </div>
+            <div>
+              <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Coeff. note</label>
+              <input id="grade-weight" type="number" step="0.5" min="0.5" max="10" required value="2" class="input-field font-mono" />
+            </div>
+            <div>
+              <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Type</label>
+              <select id="grade-type" class="input-field">
+                <option value="DS">DS</option>
+                <option value="Colle">Colle</option>
+                <option value="DM">DM</option>
+                <option value="Interro">Interro</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Intitulé</label>
+            <input id="grade-title" type="text" required placeholder="Ex: DS4 Séries entières & Équations diff." class="input-field" />
+          </div>
+          <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 6px;">
+            <button type="button" onclick="closeModal()" class="btn-secondary">Annuler</button>
+            <button type="submit" class="btn-primary">Enregistrer la note</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitAddGrade(e) {
+      e.preventDefault();
+      const sem = document.getElementById('grade-sem').value;
+      appState.grades.push({
+        id: 'g_' + Date.now(),
+        semester: sem,
+        subjectId: document.getElementById('grade-sub').value,
+        score: Number(document.getElementById('grade-score').value),
+        max: 20,
+        weight: Number(document.getElementById('grade-weight').value),
+        type: document.getElementById('grade-type').value,
+        title: document.getElementById('grade-title').value.trim(),
+        date: offsetDateOnly(0)
+      });
+      uiState.notesSemester = sem;
+      saveState();
+      closeModal();
+      renderCurrentTab();
+      showToast(`Note ajoutée au ${sem}`);
+    }
+
+    function deleteGrade(id) {
+      appState.grades = appState.grades.filter(g => g.id !== id);
+      saveState();
+      renderCurrentTab();
+    }
+
+    function openAddCbModal() {
+      openModal(`
+        <form onsubmit="submitAddCb(event)" class="stack-4">
+          <h3 style="margin: 0; font-size: 16px; font-weight: 700;">Ajouter un Concours Blanc</h3>
+          <div class="grid-2">
+            <div>
+              <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Nom de la session</label>
+              <input id="cb-name" type="text" required placeholder="Ex: Concours Blanc n°3 (Printemps 2027)" class="input-field" />
+            </div>
+            <div>
+              <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Rang général</label>
+              <input id="cb-rank" type="number" min="1" max="200" required value="5" class="input-field font-mono" style="font-weight: 700;" />
+            </div>
+          </div>
+          <div>
+            <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Effectif total de la classe</label>
+            <input id="cb-total" type="number" min="5" max="200" required value="42" class="input-field font-mono" />
+          </div>
+
+          <div class="stack-2" style="border-top: 1px solid var(--border-color); padding-top: 10px;">
+            <div style="font-size: 12px; font-weight: 700;">Résultats par matière (Note / Moy. classe / Rang)</div>
+            ${appState.subjects.map(s => `
+              <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 6px; align-items: center; font-size: 12px;">
+                <span style="font-weight: 600;" class="truncate">${escapeHTML(s.short)}</span>
+                <input id="cb-score-${s.id}" type="number" step="0.1" min="0" max="20" required value="14.5" title="Note" class="input-field font-mono" style="padding: 6px; text-align: center;" />
+                <input id="cb-avg-${s.id}" type="number" step="0.1" min="0" max="20" required value="11.8" title="Moyenne classe" class="input-field font-mono" style="padding: 6px; text-align: center;" />
+                <input id="cb-rk-${s.id}" type="number" min="1" max="200" required value="7" title="Rang" class="input-field font-mono" style="padding: 6px; text-align: center;" />
+              </div>
+            `).join('')}
+          </div>
+
+          <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 6px;">
+            <button type="button" onclick="closeModal()" class="btn-secondary">Annuler</button>
+            <button type="submit" class="btn-primary">Enregistrer le CB</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitAddCb(e) {
+      e.preventDefault();
+      const newCb = {
+        id: 'cb_' + Date.now(),
+        name: document.getElementById('cb-name').value.trim(),
+        date: offsetDateOnly(0),
+        totalStudents: Number(document.getElementById('cb-total').value),
+        overallRank: Number(document.getElementById('cb-rank').value),
+        results: appState.subjects.map(s => ({
+          subjectId: s.id,
+          score: Number(document.getElementById(`cb-score-${s.id}`).value),
+          classAvg: Number(document.getElementById(`cb-avg-${s.id}`).value),
+          rank: Number(document.getElementById(`cb-rk-${s.id}`).value)
+        }))
+      };
+      appState.concoursBlancs.push(newCb);
+      uiState.selectedCbId = newCb.id;
+      saveState();
+      closeModal();
+      renderCurrentTab();
+      showToast('Concours Blanc ajouté');
+    }
+
+    function deleteCb(id) {
+      appState.concoursBlancs = appState.concoursBlancs.filter(c => c.id !== id);
+      uiState.selectedCbId = null;
+      saveState();
+      renderCurrentTab();
+    }
+
+    function openAddSubjectModal() {
+      openModal(`
+        <form onsubmit="submitAddSubject(event)" class="stack-4">
+          <h3 style="margin: 0; font-size: 16px; font-weight: 700;">Ajouter une matière</h3>
+          <div>
+            <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Nom complet</label>
+            <input id="sub-name" type="text" required placeholder="Ex: Sciences Industrielles (SII)" class="input-field" />
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+            <div>
+              <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Abréviation</label>
+              <input id="sub-short" type="text" required placeholder="Ex: SII" class="input-field" />
+            </div>
+            <div>
+              <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Coefficient</label>
+              <input id="sub-coeff" type="number" step="0.5" min="1" max="30" required value="3" class="input-field font-mono" />
+            </div>
+            <div>
+              <label style="font-size: 12px; display: block; margin-bottom: 4px;" class="text-sec">Couleur</label>
+              <input id="sub-color" type="color" value="#14B8A6" class="input-field" style="height: 38px; padding: 4px;" />
+            </div>
+          </div>
+          <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 6px;">
+            <button type="button" onclick="closeModal()" class="btn-secondary">Annuler</button>
+            <button type="submit" class="btn-primary">Ajouter</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitAddSubject(e) {
+      e.preventDefault();
+      const name = document.getElementById('sub-name').value.trim();
+      const short = document.getElementById('sub-short').value.trim();
+      appState.subjects.push({
+        id: 'sub_' + Date.now(),
+        name,
+        short,
+        coeff: Number(document.getElementById('sub-coeff').value) || 2,
+        color: document.getElementById('sub-color').value
+      });
+      saveState();
+      closeModal();
+      renderCurrentTab();
+      showToast(`Matière ${short} ajoutée`);
+    }
+
+    // =========================================================================
+    // 12. FONCTIONNALITÉ PHARE : MODE LOCK-IN PLEIN ÉCRAN
+    // =========================================================================
+    let lockInState = {
+      isOpen: false,
+      mode: 'pomodoro', // 'pomodoro' | 'stopwatch'
+      phase: 'work', // 'work' | 'break'
+      workMinutes: 50,
+      breakMinutes: 10,
+      remainingSeconds: 50 * 60,
+      elapsedStopwatchSeconds: 0,
+      accumulatedFocusSeconds: 0,
+      running: false,
+      intervalId: null
+    };
+
+    function playGentleChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(528, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(792, ctx.currentTime + 0.4);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.1);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 1.1);
+      } catch (e) {}
+    }
+
+    function openLockIn() {
+      lockInState.isOpen = true;
+      document.getElementById('lockin-overlay').classList.add('open');
+
+      const subSel = document.getElementById('lockin-subject-select');
+      subSel.innerHTML = appState.subjects.map(s => `<option value="${s.id}" ${appState.lockin.draftSubjectId === s.id ? 'selected' : ''}>${escapeHTML(s.name)}</option>`).join('');
+      document.getElementById('lockin-goal-input').value = appState.lockin.draftGoal || '';
+
+      renderLockInTasks();
+      updateLockInUI();
+    }
+
+    function closeLockIn() {
+      if (lockInState.running) pauseLockInTimer();
+      lockInState.isOpen = false;
+      document.getElementById('lockin-overlay').classList.remove('open');
+      renderCurrentTab();
+    }
+
+    function setLockInMode(mode) {
+      pauseLockInTimer();
+      lockInState.mode = mode;
+      lockInState.phase = 'work';
+      lockInState.remainingSeconds = lockInState.workMinutes * 60;
+      lockInState.elapsedStopwatchSeconds = 0;
+      updateLockInUI();
+    }
+
+    function updatePomodoroConfig() {
+      const w = Math.max(5, Math.min(180, Number(document.getElementById('lockin-work-min').value) || 50));
+      const b = Math.max(1, Math.min(60, Number(document.getElementById('lockin-break-min').value) || 10));
+      lockInState.workMinutes = w;
+      lockInState.breakMinutes = b;
+      if (!lockInState.running && lockInState.mode === 'pomodoro') {
+        lockInState.phase = 'work';
+        lockInState.remainingSeconds = w * 60;
+        updateLockInUI();
+      }
+    }
+
+    function applyPomodoroPreset(w, b) {
+      document.getElementById('lockin-work-min').value = w;
+      document.getElementById('lockin-break-min').value = b;
+      updatePomodoroConfig();
+    }
+
+    function toggleLockInTimer() {
+      if (lockInState.running) pauseLockInTimer();
+      else startLockInTimer();
+    }
+
+    function startLockInTimer() {
+      if (lockInState.running) return;
+      lockInState.running = true;
+      updateLockInUI();
+      lockInState.intervalId = setInterval(() => {
+        if (lockInState.mode === 'pomodoro') {
+          if (lockInState.remainingSeconds > 0) {
+            lockInState.remainingSeconds--;
+            if (lockInState.phase === 'work') lockInState.accumulatedFocusSeconds++;
+          } else {
+            playGentleChime();
+            if (lockInState.phase === 'work') {
+              lockInState.phase = 'break';
+              lockInState.remainingSeconds = lockInState.breakMinutes * 60;
+              showToast('Session focus terminée ! Place à la pause récupération.', 'success');
+            } else {
+              lockInState.phase = 'work';
+              lockInState.remainingSeconds = lockInState.workMinutes * 60;
+              showToast('Pause terminée — Reprise du focus !', 'info');
+            }
+          }
+        } else {
+          lockInState.elapsedStopwatchSeconds++;
+          lockInState.accumulatedFocusSeconds++;
+        }
+        updateLockInUI();
+      }, 1000);
+    }
+
+    function pauseLockInTimer() {
+      lockInState.running = false;
+      if (lockInState.intervalId) {
+        clearInterval(lockInState.intervalId);
+        lockInState.intervalId = null;
+      }
+      updateLockInUI();
+    }
+
+    function resetLockInTimer() {
+      pauseLockInTimer();
+      lockInState.phase = 'work';
+      lockInState.remainingSeconds = lockInState.workMinutes * 60;
+      lockInState.elapsedStopwatchSeconds = 0;
+      updateLockInUI();
+    }
+
+    function finishAndSaveLockIn() {
+      pauseLockInTimer();
+      const workedMins = Math.round(lockInState.accumulatedFocusSeconds / 60);
+      const minsToSave = workedMins > 0 ? workedMins : (lockInState.mode === 'pomodoro' ? lockInState.workMinutes : 30);
+
+      const subId = document.getElementById('lockin-subject-select').value;
+      const goal = document.getElementById('lockin-goal-input').value.trim() || 'Session de révision Lock-in';
+
+      appState.lockin.sessions.push({
+        id: 'ls_' + Date.now(),
+        date: offsetDateOnly(0),
+        subjectId: subId,
+        goal,
+        minutes: minsToSave
+      });
+      saveState();
+
+      lockInState.accumulatedFocusSeconds = 0;
+      resetLockInTimer();
+      closeLockIn();
+      showToast(`Séance enregistrée : +${minsToSave} min en ${getSubject(subId).short} !`);
+    }
+
+    function updateLockInUI() {
+      const pomoBtn = document.getElementById('lockin-mode-pomodoro');
+      const stopBtn = document.getElementById('lockin-mode-stopwatch');
+      const pomoCfg = document.getElementById('lockin-pomodoro-config');
+
+      if (lockInState.mode === 'pomodoro') {
+        pomoBtn.classList.add('accent-bg');
+        pomoBtn.style.color = '#fff';
+        stopBtn.classList.remove('accent-bg');
+        stopBtn.style.color = '#94A3B8';
+        pomoCfg.style.display = 'flex';
+      } else {
+        stopBtn.classList.add('accent-bg');
+        stopBtn.style.color = '#fff';
+        pomoBtn.classList.remove('accent-bg');
+        pomoBtn.style.color = '#94A3B8';
+        pomoCfg.style.display = 'none';
+      }
+
+      const secs = lockInState.mode === 'pomodoro' ? lockInState.remainingSeconds : lockInState.elapsedStopwatchSeconds;
+      const mm = Math.floor(secs / 60);
+      const ss = secs % 60;
+      document.getElementById('lockin-timer-display').textContent = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+
+      const phaseLbl = document.getElementById('lockin-phase-label');
+      phaseLbl.textContent = lockInState.mode === 'stopwatch'
+        ? 'Chronomètre Libre'
+        : (lockInState.phase === 'work' ? 'Session Focus' : 'Pause Récupération');
+
+      const loggedMins = Math.floor(lockInState.accumulatedFocusSeconds / 60);
+      document.getElementById('lockin-logged-hint').textContent = `Temps focus cumulé : ${loggedMins} min`;
+
+      const ring = document.getElementById('lockin-ring');
+      const circumference = 615.75;
+      let ratio = 1;
+      if (lockInState.mode === 'pomodoro') {
+        const total = (lockInState.phase === 'work' ? lockInState.workMinutes : lockInState.breakMinutes) * 60;
+        ratio = total > 0 ? lockInState.remainingSeconds / total : 0;
+      } else {
+        ratio = (lockInState.elapsedStopwatchSeconds % 3600) / 3600;
+      }
+      ring.style.strokeDashoffset = (circumference * (1 - ratio)).toFixed(2);
+
+      const startBtn = document.getElementById('lockin-start-btn');
+      startBtn.innerHTML = lockInState.running
+        ? `<svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg><span>Pause</span>`
+        : `<svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span>Démarrer</span>`;
+    }
+
+    function saveLockInDraft() {
+      appState.lockin.draftGoal = document.getElementById('lockin-goal-input').value;
+      appState.lockin.draftSubjectId = document.getElementById('lockin-subject-select').value;
+      saveState();
+    }
+
+    function renderLockInTasks() {
+      const tasks = appState.lockin.draftTasks || [];
+      const listEl = document.getElementById('lockin-tasks-list');
+      const doneCount = tasks.filter(t => t.done).length;
+      const pct = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0;
+
+      document.getElementById('lockin-tasks-progress').textContent = `${doneCount}/${tasks.length}`;
+      document.getElementById('lockin-tasks-bar').style.width = `${pct}%`;
+
+      if (!tasks.length) {
+        listEl.innerHTML = `<li style="font-size: 12px; color: #64748B; text-align: center; padding: 12px;">Aucune micro-tâche. Découpe ton objectif en 2 ou 3 étapes concrètes.</li>`;
+        return;
+      }
+
+      listEl.innerHTML = tasks.map(t => `
+        <li class="flex-between" style="background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.06); border-radius: 11px; padding: 9px 12px;">
+          <button onclick="toggleLockInTask('${t.id}')" style="display: flex; align-items: center; gap: 10px; text-align: left; flex: 1; min-width: 0;">
+            <span class="${t.done ? 'accent-bg' : ''}" style="width: 17px; height: 17px; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; flex-shrink: 0; border: 1px solid ${t.done ? 'transparent' : '#64748B'};">
+              ${t.done ? '✓' : ''}
+            </span>
+            <span style="font-size: 13px; ${t.done ? 'text-decoration: line-through; color: #64748B;' : 'color: #E2E8F0;'}" class="truncate">${escapeHTML(t.text)}</span>
+          </button>
+          <button onclick="deleteLockInTask('${t.id}')" style="font-size: 12px; color: #64748B; padding: 2px 6px;">✕</button>
+        </li>
+      `).join('');
+    }
+
+    function addLockInTask(e) {
+      e.preventDefault();
+      const input = document.getElementById('lockin-new-task');
+      const text = input.value.trim();
+      if (!text) return;
+      appState.lockin.draftTasks.push({ id: 'lt_' + Date.now(), text, done: false });
+      input.value = '';
+      saveState();
+      renderLockInTasks();
+    }
+
+    function toggleLockInTask(id) {
+      const t = appState.lockin.draftTasks.find(item => item.id === id);
+      if (t) {
+        t.done = !t.done;
+        saveState();
+        renderLockInTasks();
+      }
+    }
+
+    function deleteLockInTask(id) {
+      appState.lockin.draftTasks = appState.lockin.draftTasks.filter(item => item.id !== id);
+      saveState();
+      renderLockInTasks();
+    }
+
+    // Raccourcis clavier
+    document.addEventListener('keydown', (e) => {
+      const tag = document.activeElement?.tagName;
+      const isInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      if (e.key === 'Escape') {
+        if (lockInState.isOpen) closeLockIn();
+        closeModal();
+      } else if (!isInput && (e.key === 'l' || e.key === 'L') && !lockInState.isOpen) {
+        e.preventDefault();
+        openLockIn();
+      }
+    });
+
+    // =========================================================================
+    // 13. DÉMARRAGE IMMÉDIAT
+    // =========================================================================
+    applyThemeAndAccent();
+    switchTab('dashboard');
+  </script>
+</body>
+</html>
